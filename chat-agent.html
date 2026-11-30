@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helm (Beta)</title>
+<script>try{var t=JSON.parse(localStorage.getItem("agent_chat_settings")||"{}").theme;if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&display=swap">
+<style>
+:root{--bg:#fafaf8;--panel:#fff;--text:#1d1d1b;--muted:#6b6b66;--line:#deddd6;--accent:#c4521f;--code:#f1f0ea;--user:#f0e6df;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--panel:#232321;--text:#ecece6;--muted:#9a9a92;--line:#3a3a36;--accent:#e8794a;--code:#2c2c29;--user:#33302b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1a18;--panel:#232321;--text:#ecece6;--muted:#9a9a92;--line:#3a3a36;--accent:#e8794a;--code:#2c2c29;--user:#33302b;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 "Styrene B","Styrene A",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0;flex:1}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);padding:6px 12px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+#chat{flex:1;overflow:auto;padding:16px}
+.col{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.msg{padding:10px 14px;border-radius:12px;max-width:92%;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--user)}
+.msg.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);width:92%}
+.msg.err{color:#c33}
+.msg pre{background:var(--code);padding:10px;border-radius:8px;overflow:auto;font-size:13px;margin:8px 0}
+.msg code{font-family:ui-monospace,monospace;font-size:.92em;background:var(--code);padding:1px 4px;border-radius:4px}
+.msg pre code{background:none;padding:0}
+details{border:1px solid var(--line);border-radius:8px;margin:6px 0;font-size:13px}
+summary{cursor:pointer;padding:5px 10px;color:var(--muted);font-family:ui-monospace,monospace}
+details pre{margin:0;border-radius:0 0 8px 8px;max-height:260px}
+.empty{color:var(--muted);text-align:center;margin-top:12vh}
+footer{border-top:1px solid var(--line);background:var(--panel);padding:10px 16px}
+.composer{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+textarea,input,select{width:100%;font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+.composer textarea{resize:none;max-height:160px}
+#status{max-width:760px;margin:4px auto 0;font-size:12px;color:var(--muted);min-height:16px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;width:min(560px,94vw);max-height:90vh;padding:18px}
+dialog::backdrop{background:#0006}
+dialog h2{margin:0 0 6px;font-size:17px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}
+.hint{font-size:12px;color:var(--muted);margin-top:3px}
+.row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap}
+.file{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+
+.msg > div > :first-child{margin-top:0}.msg > div > :last-child{margin-bottom:0}
+.msg p{margin:.5em 0}
+.msg h1,.msg h2,.msg h3,.msg h4,.msg h5,.msg h6{margin:.9em 0 .4em;line-height:1.25}
+.msg h1{font-size:1.35em}.msg h2{font-size:1.2em}.msg h3{font-size:1.07em}.msg h4,.msg h5,.msg h6{font-size:1em}
+.msg ul,.msg ol{margin:.5em 0;padding-left:1.5em}
+.msg li{margin:.15em 0}
+.msg blockquote{margin:.6em 0;padding:.1em 12px;border-left:3px solid var(--line);color:var(--muted)}
+.msg hr{border:0;border-top:1px solid var(--line);margin:.9em 0}
+.msg a{color:var(--accent)}
+.msg .tbl{overflow:auto;margin:.6em 0}
+.msg table{border-collapse:collapse;font-size:13px}
+.msg th,.msg td{border:1px solid var(--line);padding:4px 9px;text-align:left}
+.msg th{background:var(--code)}
+
+.group{margin:6px 0}
+.group .gbody{border-top:1px solid var(--line)}
+.step{border-top:1px solid var(--line)}
+.step:first-child{border-top:0}
+.step .lbl{padding:6px 10px 0;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.msg .step pre{margin:0;border-radius:0;max-height:260px;white-space:pre-wrap;word-break:break-word}
+.msg .step pre.cmd{font-weight:600}
+.msg .step pre.out{color:var(--muted);border-top:1px dashed var(--line)}
+
+.pcard{border:1px solid var(--line);border-radius:10px;margin:8px 0;overflow:hidden}
+.pcard .ph{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--code)}
+.pcard .pn{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .pz{color:var(--muted);font-size:12px}
+.pcard button{padding:3px 10px;font-size:13px}
+.pcard .pb{border-top:1px solid var(--line);max-height:430px;overflow:auto;padding:4px 12px}
+.pcard .pb.frame{padding:0}
+.pcard iframe{display:block;width:100%;height:400px;border:0;background:#fff}
+.think{margin:6px 0}
+.think summary{font-style:italic}
+.think .tt{padding:8px 12px;border-top:1px solid var(--line);white-space:pre-wrap;color:var(--muted);font-size:13px;max-height:300px;overflow:auto}
+.step img{display:block;max-width:100%;border-top:1px solid var(--line)}
+.chips{max-width:760px;margin:0 auto 6px;display:flex;gap:6px;flex-wrap:wrap}
+.chips:empty{display:none}
+.chips span{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px;background:var(--bg)}
+.chips span b{cursor:pointer;margin-left:6px;padding:0 5px;color:var(--muted)}
+#apReasons{color:#c33;margin:6px 0;padding-left:18px;font-size:14px}
+#apReasons:empty{display:none}
+#apCmd{background:var(--code);padding:10px;border-radius:8px;max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:13px}
+.msg.bot > div:not(.pcard){font-family:"Anthropic Serif",ui-serif,Georgia,Cambria,"Times New Roman",Times,serif;font-size:16px;line-height:1.6}
+.msg.bot > div:not(.pcard) code,.msg.bot > div:not(.pcard) pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.msg.bot > div:not(.pcard) h1,.msg.bot > div:not(.pcard) h2,.msg.bot > div:not(.pcard) h3{font-weight:600}
+#app{flex:1;display:flex;min-height:0}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#side{width:260px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
+#side .top{padding:10px;display:flex;flex-direction:column;gap:6px}
+#side .top button{width:100%}
+#side .ttl{padding:6px 14px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+#chatList{flex:1;overflow:auto;padding:0 6px 10px}
+#side .foot{padding:8px 10px;border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;cursor:pointer}
+.item:hover{background:var(--code)}
+.item.active{background:var(--user)}
+.item .it{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.item small{color:var(--muted);font-size:11px}
+.item b{color:var(--muted);padding:0 4px;visibility:hidden}
+.item:hover b{visibility:visible}
+.histbtn{display:none}
+@media(max-width:800px){.histbtn{display:inline-block}#side{position:fixed;z-index:5;top:0;bottom:0;left:0;transform:translateX(-100%);transition:transform .2s}#side.open{transform:none;box-shadow:0 0 30px #0006}.item b{visibility:visible}}
+.beta{font-family:"Montserrat",system-ui,sans-serif;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+#scrim{display:none;position:fixed;inset:0;background:#0005;z-index:4}
+#side.open + #scrim{display:block}
+.serif{font-family:"Anthropic Serif",ui-serif,Georgia,Cambria,"Times New Roman",Times,serif}
+dialog.serif h2{font-weight:600;font-size:21px}
+dialog.serif p{font-size:16px;line-height:1.6;margin:8px 0}
+dialog.serif .hint{font-size:13px;word-break:break-word}
+header{flex-wrap:wrap}
+header h1{white-space:nowrap}
+input[type=range]{accent-color:var(--accent);padding:0}
+#agentSel{width:auto;max-width:150px;padding:5px 8px}
+#donateBtn{color:var(--accent);border-color:var(--accent)}
+#studioBtn[data-dot="1"]::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:middle}
+.msg.bot > div.who.who{font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:2px;line-height:1.3}
+#studio{width:0;overflow:hidden;flex:none;border-left:0 solid var(--line);background:var(--panel);display:flex;flex-direction:column;transition:width .15s}
+#studio.open{width:min(560px,48vw);border-left-width:1px}
+@media(max-width:900px){#studio.open{position:fixed;inset:0;width:auto;z-index:6}}
+#studio .sh{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+#studio .sp{flex:1}
+#studio .tabs{display:flex;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line)}
+#studio .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#studio .pane{flex:1;overflow:auto;padding:10px;min-height:0;min-width:300px}
+#studio .pane[hidden]{display:none}
+#stAgent{width:auto;padding:4px 8px}
+#pcbView svg{width:100%;height:auto;max-height:52vh;background:#0a4a2f;border-radius:8px;touch-action:none;display:block}
+#pcbView .part{cursor:grab}
+#pcbInfo{white-space:pre-wrap;font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+#vidCanvas{width:100%;height:auto;background:#000;border-radius:8px;display:block}
+.clipRow{display:grid;grid-template-columns:44px 1fr 58px 58px 24px;gap:6px;align-items:center;font-size:12px;margin:4px 0}
+.clipRow input{padding:3px 6px;font-size:12px}
+#brHost{background:#fff;border:1px solid var(--line);border-radius:8px;min-height:220px;max-height:62vh;overflow:auto;color:#111}
+.agrid{display:grid;grid-template-columns:180px 1fr;gap:12px}
+#agList{display:flex;flex-direction:column;gap:4px}
+#agList button{text-align:left}
+#agList button.on{background:var(--user)}
+dialog#agentsDlg{width:min(820px,96vw)}
+.chk{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}
+.chk label{display:flex;gap:5px;align-items:center;margin:0;color:var(--text);font-size:13px}
+.chk input{width:auto}
+.plug{display:flex;justify-content:space-between;gap:6px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line);color:var(--text)}
+.dnbtn{display:inline-block;margin:4px 6px 4px 0}
+.addr{display:flex;gap:6px;align-items:center;margin:6px 0;font-size:13px;word-break:break-all}
+.vcard video{display:block;width:100%;max-height:320px;background:#000}
+@media(max-width:700px){.agrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="side">
+  <div class="top"><button class="primary" id="sideNew">New chat</button></div>
+  <div class="ttl">History</div>
+  <div id="chatList"></div>
+  <div class="foot"><button id="dlBridge" class="primary" style="width:100%;margin-bottom:6px">Download bridge.py</button><button id="clearAll" style="width:100%">Clear all history</button></div>
+</aside>
+<div id="scrim"></div>
+<div id="main">
+<header>
+  <button id="histBtn" class="histbtn">History</button>
+  <h1>Helm <span class="beta">Beta</span></h1>
+  <span class="chip" id="chip"></span>
+  <select id="agentSel" title="Which agent answers in this chat"></select>
+  <button id="agentsBtn">Agents</button>
+  <button id="studioBtn">Studio</button>
+  <button id="filesBtn">Files</button>
+  <button id="newBtn">New chat</button>
+  <button id="setBtn">Settings</button>
+  <button id="donateBtn" title="Support the developer">&#9829; Donate</button>
+</header>
+
+<div id="chat"><div class="col" id="col">
+  <div class="empty" id="empty">Ask me to write code. I will create the files, compile them, run tests and fix errors.</div>
+</div></div>
+
+<footer>
+  <div class="chips" id="chips"></div>
+  <div class="composer">
+    <button id="attach" title="Attach files (or drop them on the page)">Attach</button>
+    <input type="file" id="fileInput" multiple hidden>
+    <textarea id="input" rows="1" placeholder="Message the agent (Enter to send, Shift+Enter for a new line)"></textarea>
+    <button class="primary" id="send">Send</button>
+  </div>
+  <div id="status"></div>
+</footer>
+</div>
+<aside id="studio">
+  <div class="sh"><b>Studio</b><select id="stAgent"></select><span class="sp"></span><button id="stClose">Close</button></div>
+  <div class="tabs"><button data-tab="pcb" class="on">PCB editor</button><button data-tab="video">Video editor</button><button data-tab="browser">Browser</button></div>
+  <div class="pane" id="pane-pcb">
+    <div class="row" style="margin:0 0 8px;justify-content:flex-start">
+      <button id="pcbDrc">Run DRC</button><button id="pcbSvg">Download SVG</button><button id="pcbJson">Download JSON</button>
+    </div>
+    <div id="pcbView"></div>
+    <div id="pcbInfo"></div>
+  </div>
+  <div class="pane" id="pane-video" hidden>
+    <canvas id="vidCanvas" width="640" height="360"></canvas>
+    <div class="row" style="margin:8px 0;justify-content:flex-start;align-items:center">
+      <button id="vidPlay">Play</button>
+      <input type="range" id="vidTime" min="0" max="5" step="0.05" value="0" style="flex:1;min-width:120px">
+      <span class="hint" id="vidT">0.0s</span>
+      <button class="primary" id="vidRender">Render video</button>
+    </div>
+    <div id="vidClips"></div>
+    <div id="vidOut"></div>
+  </div>
+  <div class="pane" id="pane-browser" hidden>
+    <div class="row" style="margin:0 0 8px;justify-content:flex-start;flex-wrap:nowrap">
+      <button id="brBack">&larr;</button><button id="brFwd">&rarr;</button>
+      <input id="brUrl" placeholder="Enter a URL or a search (needs the bridge)">
+      <button class="primary" id="brGo">Go</button>
+    </div>
+    <div id="brHost"></div>
+  </div>
+</aside>
+</div>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <label for="s_theme">Appearance</label>
+  <select id="s_theme">
+    <option value="system">Match my system</option>
+    <option value="light">Light</option>
+    <option value="dark">Dark</option>
+  </select>
+  <label for="s_endpoint">Chat completions endpoint</label>
+  <input id="s_endpoint">
+  <div class="hint">Your AI proxy. If you get a 404, change the path to whatever the proxy expects (for example add /v1/chat/completions).</div>
+  <label for="s_model">Model</label>
+  <input id="s_model">
+  <label for="s_key">API key (only if the proxy needs one)</label>
+  <input id="s_key" type="password">
+  <label for="s_steps">Max tool steps per message</label>
+  <input id="s_steps" type="number" min="1" max="60">
+  <label for="s_temp">Temperature</label>
+  <input id="s_temp" type="number" step="0.1" min="0" max="2">
+  <label for="s_mode">Where commands run</label>
+  <select id="s_mode">
+    <option value="browser">Browser sandbox (simulated shell, Python, JavaScript)</option>
+    <option value="bridge">Real Linux via bridge.py (compile and test with gcc, make, etc.)</option>
+  </select>
+  <label for="s_bridgeUrl">Bridge URL</label>
+  <input id="s_bridgeUrl">
+  <label for="s_bridgeToken">Bridge token</label>
+  <input id="s_bridgeToken" type="password" placeholder="printed when you start bridge.py">
+  <label for="s_approve">Approval for commands sent to the bridge</label>
+  <select id="s_approve">
+    <option value="dangerous">Ask me before dangerous commands</option>
+    <option value="all">Ask me before every command</option>
+  </select>
+  <div class="hint">Dangerous commands (deleting files, sudo, installs, network uploads, killing processes...) can never run without your approval.</div>
+  <label for="s_reasoningMode">Tool calls the model writes in its reasoning</label>
+  <select id="s_reasoningMode">
+    <option value="run">Run them like any other command</option>
+    <option value="ignore">Ignore them and ask the model to retry</option>
+  </select>
+  <div class="hint">Running them still goes through the approval pop-up for dangerous commands.</div>
+  <label for="s_computer">Computer control (needs the bridge started with --computer)</label>
+  <select id="s_computer">
+    <option value="off">Off</option>
+    <option value="ask">On, ask me before every action</option>
+    <option value="allow">On, no confirmation (risky)</option>
+  </select>
+  <label for="s_computerPrompt">Computer control instructions (added to the system prompt while control is on)</label>
+  <textarea id="s_computerPrompt" rows="8"></textarea>
+  <div class="row" style="margin-top:6px;justify-content:flex-start"><button id="resetComp">Reset instructions</button></div>
+  <label for="s_visionModel">Vision model (reads screenshots and images)</label>
+  <input id="s_visionModel">
+  <div class="hint">The main model can't see images, so screenshots are described by this model. It must support image input.</div>
+  <label for="s_system">System prompt</label>
+  <textarea id="s_system" rows="8"></textarea>
+  <div class="row">
+    <span class="hint" id="testResult" style="flex:1;align-self:center"></span>
+    <button id="testBtn">Test bridge</button>
+    <button id="resetSys">Reset prompt</button>
+    <button id="closeSet">Cancel</button>
+    <button class="primary" id="saveSet">Save</button>
+  </div>
+</dialog>
+
+<dialog id="approveDlg">
+  <h2 id="apTitle"></h2>
+  <ul id="apReasons"></ul>
+  <pre id="apCmd"></pre>
+  <div class="row"><button id="apDeny">Deny</button><button class="primary" id="apAllow">Approve</button></div>
+</dialog>
+
+<dialog id="limitDlg" class="serif">
+  <h2>Limit hit</h2>
+  <p id="limText"></p>
+  <p id="limDetail" class="hint"></p>
+  <div class="row"><button class="primary" id="limOk">OK</button></div>
+</dialog>
+
+<dialog id="agentsDlg">
+  <h2>Agents</h2>
+  <div class="hint">Give each agent a name, a job, its own AI service and its own workspace. Agents can ask each other for help and build their own plugins.</div>
+  <div class="agrid" style="margin-top:10px">
+    <div><div id="agList"></div><button id="agAdd" style="margin-top:8px;width:100%">+ Add agent</button></div>
+    <div id="agForm">
+      <label for="ag_name">Name</label><input id="ag_name">
+      <label for="ag_role">Role / instructions (added to the system prompt)</label><textarea id="ag_role" rows="4" placeholder="e.g. You are the hardware engineer. You design circuit boards and write firmware."></textarea>
+      <label>Service (leave blank to use Settings)</label>
+      <input id="ag_endpoint" placeholder="Endpoint URL">
+      <input id="ag_model" placeholder="Model" style="margin-top:6px">
+      <input id="ag_key" type="password" placeholder="API key" style="margin-top:6px">
+      <label>Tools this agent has</label>
+      <div class="chk"><label><input type="checkbox" id="ag_pcb"> PCB editor</label><label><input type="checkbox" id="ag_video"> Video editor</label><label><input type="checkbox" id="ag_browser"> Browser</label></div>
+      <label>Plugins this agent made</label>
+      <div id="ag_plugins" class="hint">None yet.</div>
+      <div class="row"><button id="agDelete">Delete agent</button><button id="agClose">Close</button><button class="primary" id="agSave">Save</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="bridgeDlg">
+  <h2>Download bridge.py</h2>
+  <p style="margin:6px 0">The bridge is a small Python program that lets your agents run real commands, compile code, browse the web and (optionally) control your PC. It runs on your machine and has no dependencies.</p>
+  <ol style="padding-left:20px;margin:8px 0;font-size:14px;line-height:1.7">
+    <li>Install Python 3 from python.org if you don't have it.</li>
+    <li>Download the file below and open a terminal in the folder where you saved it.</li>
+    <li>Run <code>python bridge.py</code> (on Windows: <code>py bridge.py</code>) and leave the window open.</li>
+    <li>In Settings, choose &ldquo;Real Linux via bridge.py&rdquo; and paste the URL and token it prints.</li>
+  </ol>
+  <div class="hint">For PC control: <code>pip install pyautogui pillow</code>, then <code>python bridge.py --computer</code>. The bridge runs whatever your agents ask (dangerous commands still need your approval), so a VM or container is safest.</div>
+  <div class="row"><button id="bdCopy">Copy run command</button><button id="bdClose">Close</button><button class="primary" id="bdDownload">Download bridge.py</button></div>
+</dialog>
+
+<dialog id="donateDlg">
+  <h2>Support the developer</h2>
+  <p id="dnMsg" style="margin:8px 0;line-height:1.6"></p>
+  <div id="dnLinks"></div>
+  <div class="row"><button id="dnClose">Close</button></div>
+</dialog>
+
+<dialog id="filesDlg">
+  <h2>Workspace files</h2>
+  <select id="fileAgent" style="margin:6px 0"></select>
+  <div id="fileList" class="hint">No files yet.</div>
+  <div class="row"><button id="closeFiles">Close</button></div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ================= settings ================= */
+const NO_RESULT_RULE = "Never output <tool_result> tags itself; only the host/sandbox injects <tool_result> after executing a tool call.";
+const COMPUTER_GUIDE = `COMPUTER CONTROL
+You can see and control the user's real computer with these tools: screenshot, mouse_move, click, drag, scroll, type_text, press_key.
+
+How it works
+- screenshot returns a description of the screen drawn with a red coordinate grid. Every x,y you use is a pixel position in that screenshot (top-left is 0,0). Read positions from the grid labels and aim for the CENTER of the element you want.
+- Take a screenshot before your first action, and again after every action that changes the screen (click, typing, key press, scroll). Never reuse old coordinates once the screen has changed. If something is still loading, take another screenshot to check.
+- Do one action per step, then verify with a screenshot before continuing. Work out the operating system (Windows, macOS or Linux) from the first screenshot.
+
+Tools
+- click(x, y, button, clicks): button is left (default), right or middle. Use clicks=2 for a double click (opening files and apps).
+- mouse_move(x, y): hover only, for menus and tooltips.
+- drag(x, y, x2, y2): press at the start point and release at the end point (moving windows, selecting text, dragging files).
+- scroll(amount): positive scrolls up, negative scrolls down (for example -5).
+- type_text(text): types into the focused field, so click the field first. Plain keyboard characters work best, and a newline presses Enter.
+- press_key(keys): one key or a combination joined with +, for example enter, tab, esc, backspace, delete, space, up, down, left, right, home, end, pageup, pagedown, f5, ctrl+c, ctrl+v, ctrl+a, ctrl+s, ctrl+z, alt+tab, alt+f4, win (the Windows key). On macOS use command instead of ctrl and win.
+
+Common recipes
+- Open an app: press win (macOS: command+space), type the app name, press enter.
+- Open a website: focus the address bar with ctrl+l (macOS: command+l), type the URL, press enter.
+- Replace the text in a field: click it, press ctrl+a, then type_text.
+- Menus and dialogs: click to open, take a screenshot, then click the item you want.
+
+If something goes wrong
+- If a click had no effect or hit the wrong thing, take a new screenshot, recompute the coordinates from the grid, and try once more. If it still fails, try a keyboard shortcut or ask the user.
+- If the user denies an action, do not retry it. Ask what they would like instead.
+- If you reach a password, payment, banking or other sensitive screen, stop and ask the user to take over.
+
+Safety
+- Never type passwords, payment details or other secrets, and never send, buy, delete or submit anything irreversible without asking the user first.
+- Prefer bash and write_file over the GUI when a task can be done that way; use the GUI only when you need to.
+- Keep the user informed: say what you are about to do before acting, and give a short summary when you are done.`;
+const DEFAULT_SYSTEM =
+`You are a coding agent with a Linux shell and a workspace of files.
+
+When asked to write or change code you must:
+1. Create or edit files with write_file.
+2. Compile the code with the right command (for example gcc -Wall -o app main.c, g++, rustc, go build, javac, make, tsc).
+3. Run it and write tests (a test script, assert-based tests, pytest, ctest, or sample inputs with expected outputs) and run those too.
+4. Read every error or failing test, fix the code, and repeat until everything compiles and passes.
+
+Never say the code works unless you ran it and saw it pass. Keep tool calls small and focused.
+${NO_RESULT_RULE}
+When finished, reply with a short summary: what you built, the commands you ran to compile and test, and the final results.`;
+
+const DEFAULTS = {
+  endpoint: "https://switch-ai.a765browne.workers.dev/",
+  model: "openai/gpt-oss-120b", key: "", steps: 20, temp: 0.2,
+  mode: "browser", bridgeUrl: "http://127.0.0.1:8765", bridgeToken: "", approve: "dangerous", reasoningMode: "run", theme: "system", computerPrompt: COMPUTER_GUIDE, computer: "off", visionModel: "meta-llama/llama-4-scout-17b-16e-instruct", system: DEFAULT_SYSTEM
+};
+let S = { ...DEFAULTS };
+try { Object.assign(S, JSON.parse(localStorage.getItem("agent_chat_settings") || "{}")); } catch {}
+if (S.endpoint === "https://groq-proxy.a765browne.workers.dev/openai/v1/chat/completions") S.endpoint = DEFAULTS.endpoint;
+const FIELDS = ["endpoint","model","key","steps","temp","mode","bridgeUrl","bridgeToken","approve","reasoningMode","theme","computerPrompt","computer","visionModel","system"];
+
+function updateChip() { $("chip").textContent = S.mode === "bridge" ? "Linux bridge" : "Browser sandbox"; }
+function openSettings() { for (const f of FIELDS) $("s_" + f).value = S[f]; $("testResult").textContent = ""; $("settings").showModal(); }
+$("setBtn").onclick = openSettings;
+$("closeSet").onclick = () => $("settings").close();
+$("resetSys").onclick = () => { $("s_system").value = DEFAULT_SYSTEM; };
+$("resetComp").onclick = () => { $("s_computerPrompt").value = COMPUTER_GUIDE; };
+function applyTheme(t) { if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); }
+applyTheme(S.theme);
+$("s_theme").addEventListener("change", () => applyTheme($("s_theme").value));          // live preview
+$("settings").addEventListener("close", () => applyTheme(S.theme));                      // Cancel or click-away reverts the preview
+$("saveSet").onclick = () => {
+  for (const f of FIELDS) S[f] = ["steps","temp"].includes(f) ? +$("s_" + f).value : $("s_" + f).value;
+  try { localStorage.setItem("agent_chat_settings", JSON.stringify(S)); } catch {}
+  updateChip(); $("settings").close();
+};
+$("testBtn").onclick = async () => {
+  const keep = { ...S };
+  S.bridgeUrl = $("s_bridgeUrl").value; S.bridgeToken = $("s_bridgeToken").value;
+  try { const r = await bridge("/files"); $("testResult").textContent = "Connected. " + r.files.length + " files in workspace."; }
+  catch (e) { $("testResult").textContent = "Failed: " + e.message; }
+  S = keep;
+};
+updateChip();
+
+/* ================= browser sandbox (virtual FS + shell) ================= */
+const vfs = new Map(), dirs = new Set(["/"]); let cwd = "/";
+function norm(p) {
+  const parts = (p.startsWith("/") ? p : cwd + "/" + p).split("/"), out = [];
+  for (const s of parts) { if (!s || s === ".") continue; if (s === "..") out.pop(); else out.push(s); }
+  return "/" + out.join("/");
+}
+function ensureDirs(path) { const parts = path.split("/").filter(Boolean); parts.pop(); let cur = ""; for (const p of parts) { cur += "/" + p; dirs.add(cur); } }
+function vWrite(path, content) { const p = norm(path); ensureDirs(p); vfs.set(p, content); return p; }
+function listDir(path) {
+  const p = norm(path), prefix = p === "/" ? "/" : p + "/", names = new Set();
+  for (const k of vfs.keys()) if (k.startsWith(prefix)) { const rest = k.slice(prefix.length); names.add(rest.split("/")[0] + (rest.includes("/") ? "/" : "")); }
+  for (const d of dirs) if (d !== p && d.startsWith(prefix)) names.add(d.slice(prefix.length).split("/")[0] + "/");
+  return [...names].sort();
+}
+const tokenize = s => [...s.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(m => m[1] ?? m[2] ?? m[3]);
+
+async function runCmd(tokens, stdin) {
+  const [c, ...a] = tokens, files = a.filter(x => !x.startsWith("-"));
+  const text = () => files.length ? files.map(f => { const v = vfs.get(norm(f)); if (v === undefined) throw new Error(`${c}: ${f}: No such file`); return v; }).join("") : (stdin ?? "");
+  switch (c) {
+    case "echo": return a.join(" ") + "\n";
+    case "pwd": return cwd + "\n";
+    case "whoami": return "agent\n";
+    case "date": return new Date().toString() + "\n";
+    case "ls": { const r = listDir(files[0] || "."); return r.join("\n") + (r.length ? "\n" : ""); }
+    case "cd": { const p = norm(files[0] || "/"); if (!dirs.has(p)) throw new Error("cd: no such directory"); cwd = p; return ""; }
+    case "mkdir": for (const f of files) { const p = norm(f); dirs.add(p); ensureDirs(p + "/x"); } return "";
+    case "touch": for (const f of files) { const p = norm(f); if (!vfs.has(p)) vWrite(p, ""); } return "";
+    case "rm": for (const f of files) { const p = norm(f); vfs.delete(p); if (a.includes("-r")) for (const k of [...vfs.keys()]) if (k.startsWith(p + "/")) vfs.delete(k); } return "";
+    case "cat": return text();
+    case "head": return text().split("\n").slice(0, 10).join("\n") + "\n";
+    case "tail": return text().split("\n").slice(-11).join("\n");
+    case "wc": { const t = text(); return `${t.split("\n").length - 1} ${t.split(/\s+/).filter(Boolean).length} ${t.length}\n`; }
+    case "grep": { const src = files.length > 1 ? files.slice(1).map(f => vfs.get(norm(f)) ?? "").join("") : (stdin ?? ""); const re = new RegExp(files[0], a.includes("-i") ? "i" : ""); return src.split("\n").filter(l => re.test(l)).join("\n") + "\n"; }
+    case "python": case "python3": { const src = vfs.get(norm(files[0] || "")); if (src === undefined) throw new Error("python: can't open file"); return await runPython(src); }
+    case "help": return "Simulated shell: echo pwd whoami date ls cd mkdir touch rm cat head tail wc grep python <file>, | > >> && ;. No compilers here; use the Linux bridge for gcc/make.\n";
+    default: throw new Error(`${c}: command not found (browser sandbox has no compilers; use Python/JS or enable the Linux bridge)`);
+  }
+}
+async function runShell(line) {
+  let out = "";
+  try {
+    for (const seg of line.split(/&&|;/)) {
+      if (!seg.trim()) continue;
+      let redirect = null, cmdPart = seg; const m = seg.match(/^(.*?)\s*(>>?)\s*(\S+)\s*$/);
+      if (m) { cmdPart = m[1]; redirect = { append: m[2] === ">>", file: m[3] }; }
+      let data; for (const stage of cmdPart.split("|")) data = await runCmd(tokenize(stage.trim()), data);
+      if (redirect) { const p = norm(redirect.file); vWrite(p, (redirect.append ? vfs.get(p) ?? "" : "") + data); } else out += data;
+    }
+  } catch (e) { out += "Error: " + e.message + "\n"; }
+  return out || "(no output)";
+}
+let pyo = null;
+async function getPy() {
+  if (pyo) return pyo;
+  await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"; s.onload = res; s.onerror = () => rej(new Error("Could not load Pyodide (needs internet)")); document.head.appendChild(s); });
+  pyo = await loadPyodide(); return pyo;
+}
+async function runPython(code) {
+  const py = await getPy(); let out = "";
+  py.setStdout({ batched: s => out += s + "\n" }); py.setStderr({ batched: s => out += s + "\n" });
+  for (const [k, v] of vfs) { const p = "/work" + k; py.FS.mkdirTree(p.slice(0, p.lastIndexOf("/")) || "/"); py.FS.writeFile(p, v); }
+  py.FS.mkdirTree("/work" + (cwd === "/" ? "" : cwd)); py.FS.chdir("/work" + (cwd === "/" ? "" : cwd));
+  try { const r = await py.runPythonAsync(code); if (r !== undefined) out += String(r) + "\n"; } catch (e) { out += String(e.message || e) + "\n"; }
+  const walk = d => { for (const n of py.FS.readdir(d)) {
+    if (n === "." || n === ".." || n === "__pycache__") continue;
+    const p = d + "/" + n, st = py.FS.stat(p);
+    if (py.FS.isDir(st.mode)) { dirs.add(p.slice(5)); walk(p); } else { try { vfs.set(p.slice(5), py.FS.readFile(p, { encoding: "utf8" })); } catch {} }
+  } };
+  walk("/work"); return out || "(no output)";
+}
+
+/* ================= Linux bridge ================= */
+async function bridge(path, body) {
+  const r = await fetch(S.bridgeUrl.replace(/\/$/, "") + path, {
+    method: body ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + S.bridgeToken, ...(wsName() ? { "X-Workspace": wsName() } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!r.ok) throw new Error("Bridge " + r.status + ": " + (await r.text()).slice(0, 200));
+  return r.json();
+}
+async function bridgeExec(command) {
+  const r = await bridge("/exec", { command, timeout: 120 });
+  return (r.output || "(no output)") + `\n[exit code ${r.exit_code}]`;
+}
+
+/* ================= tools ================= */
+const isBridge = () => S.mode === "bridge";
+function getTools(agent = agentNow()) {
+  const T = [
+    { name: "bash", description: isBridge()
+        ? "Run a command in a real Linux shell (sh). Each call starts in the workspace root, so use 'cd dir && cmd'. Use it to compile (gcc, make, cargo...) and run tests. Returns output and exit code."
+        : "Run a command in a simulated Linux shell (no compilers). Supports echo pwd ls cd mkdir touch rm cat head tail wc grep, pipes, > >>, and 'python file.py'.",
+      parameters: { type: "object", properties: { command: { type: "string" } }, required: ["command"] } },
+    { name: "python", description: "Execute Python 3 code and return its output.", parameters: { type: "object", properties: { code: { type: "string" } }, required: ["code"] } },
+    { name: "write_file", description: "Create or overwrite a text file in the workspace.", parameters: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"] } },
+    { name: "read_file", description: "Read a text file from the workspace.", parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"] } },
+    { name: "present_files", description: "Show finished files from the workspace to the user as cards they can preview and download. paths: one file path per line. Call this for the deliverables before your final message.", parameters: { type: "object", properties: { paths: { type: "string" } }, required: ["paths"] } },
+    { name: "web_search", description: "Search Wikipedia for reference information.", parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
+    { name: "fetch_url", description: "Fetch the text of a URL (only sites that allow browser CORS).", parameters: { type: "object", properties: { url: { type: "string" } }, required: ["url"] } },
+  ];
+  if (!isBridge()) T.push({ name: "javascript", description: "Execute JavaScript and return console.log output.", parameters: { type: "object", properties: { code: { type: "string" } }, required: ["code"] } });
+  if (isBridge() && S.computer !== "off") {
+    const P = (props, req) => ({ type: "object", properties: Object.fromEntries(props.map(k => [k, { type: "string" }])), required: req || props });
+    T.push(
+      { name: "screenshot", description: "Take a screenshot of the user's screen and get a description of it with pixel coordinates of clickable elements. Optional question: what to look for.", parameters: P(["question"], []) },
+      { name: "mouse_move", description: "Move the mouse cursor to pixel (x, y) from the latest screenshot.", parameters: P(["x", "y"]) },
+      { name: "click", description: "Click at pixel (x, y) from the latest screenshot. Optional button (left/right/middle) and clicks (2 = double click).", parameters: P(["x", "y", "button", "clicks"], ["x", "y"]) },
+      { name: "drag", description: "Drag with the left button from (x, y) to (x2, y2).", parameters: P(["x", "y", "x2", "y2"]) },
+      { name: "scroll", description: "Scroll the mouse wheel. amount: positive scrolls up, negative scrolls down (e.g. -5).", parameters: P(["amount"]) },
+      { name: "type_text", description: "Type text on the keyboard into the focused field. Click the field first.", parameters: P(["text"]) },
+      { name: "press_key", description: "Press a key or combination, e.g. enter, tab, esc, ctrl+c, alt+tab, win.", parameters: P(["keys"]) }
+    );
+  }
+  T.push(...extraTools(agent));
+  return T.map(f => ({ type: "function", function: f }));
+}
+async function runJS(code) {
+  const logs = [], fake = { log: (...x) => logs.push(x.map(String).join(" ")) };
+  try { const AsyncFn = Object.getPrototypeOf(async function(){}).constructor; const r = await new AsyncFn("console", code)(fake); if (r !== undefined) logs.push("=> " + JSON.stringify(r)); }
+  catch (e) { logs.push("Error: " + e.message); }
+  return logs.join("\n") || "(no output)";
+}
+async function webSearch(q) {
+  const r = await fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=5&srsearch=" + encodeURIComponent(q));
+  const j = await r.json();
+  return j.query.search.map(s => `${s.title}: ${s.snippet.replace(/<[^>]+>/g, "")}\nhttps://en.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g, "_"))}`).join("\n\n") || "No results.";
+}
+async function fetchUrl(url) { try { return (await (await fetch(url)).text()).slice(0, 8000); } catch (e) { return "Fetch failed (probably blocked by CORS): " + e.message; } }
+
+const DANGER = [
+  [/(^|[\s;&|(])(rm|rmdir|unlink|shred|del|erase|rd|Remove-Item)(\s|$)|-delete\b/i, "deletes files"],
+  [/(^|[\s;&|(])(sudo|su|doas|runas)(\s|$)/i, "runs with elevated privileges"],
+  [/\b(chmod|chown|chgrp|icacls|takeown)\b/i, "changes permissions or ownership"],
+  [/\b(mkfs\S*|fdisk|parted|diskpart)\b|\bdd\s+(if|of)=|\bformat\s+[a-z]:|>\s*\/dev\//i, "can overwrite disks or devices"],
+  [/\b(shutdown|reboot|halt|poweroff)\b|\binit\s+[06]\b/i, "shuts down or restarts the machine"],
+  [/\b(kill|killall|pkill|taskkill)\b/i, "kills processes"],
+  [/\b(curl|wget|iwr|Invoke-WebRequest)\b[^|;&\n]*\|\s*(sudo\s+)?(sh|bash|zsh|python3?|powershell|pwsh)\b/i, "pipes a download into a shell"],
+  [/(^|[\s;&|(])(ssh|scp|sftp|rsync|nc|ncat|netcat|telnet)(\s|$)/i, "opens network connections"],
+  [/\b(curl|wget)\b[^\n]*(\s-d\b|--data|\s-F\b|--form|--upload-file|\s-T\b|-X\s*(POST|PUT|DELETE)|--post)/i, "uploads data to the internet"],
+  [/\b(apt|apt-get|yum|dnf|pacman|zypper|brew|snap|choco|winget)\b|\bpip3?\s+install\b|\bnpm\s+(i|install)\b[^\n]*(-g|--global)|\bcargo\s+install\b|\bgem\s+install\b/i, "installs software"],
+  [/\bgit\s+(push|reset\s+--hard|clean\s+-\S*f)/i, "rewrites or publishes git history"],
+  [/(^|[\s;&|(=<>])(\/(etc|boot|sys|proc)\b|~\/\.ssh)|\.bashrc|\.zshrc|\.profile\b|\bcrontab\b|\bsystemctl\b|\blaunchctl\b|\breg\s+(add|delete)\b|\bschtasks\b/i, "touches system or startup settings"],
+  [/:\(\)\s*\{|\beval\b|\bsource\s+<\(/i, "evaluates or loops arbitrary code"],
+  [/(^|[\s;&|(=<>])(\/(usr|bin|sbin|etc|var|home|root|opt|boot|sys|proc|dev|mnt|Users|Windows)\b|~\/|\.\.\/)|(^|[\s;&|(])cd\s+(\.\.|\/|~)(\s|\/|;|&|$)|\$HOME|\bC:\\/i, "touches paths outside the workspace"]
+];
+const PY_DANGER = [
+  [/\bos\.(system|popen|remove|unlink|rmdir|removedirs|kill|chmod|chown|exec\w*)\b|\bshutil\.(rmtree|move|copytree)\b/, "deletes, moves or runs things on the system"],
+  [/\bsubprocess\b|\bpty\b/, "launches other programs"],
+  [/\bsocket\b|\burllib\.request\b|\brequests\.(post|put|delete)\b|\bsmtplib\b|\bftplib\b/, "uses the network"],
+  [/\b(eval|exec|__import__)\s*\(|\bctypes\b/, "runs dynamic or native code"],
+  [/(^|[\s'"(=])(\/(usr|bin|sbin|etc|var|home|root|opt|boot|sys|proc|dev|mnt|Users|Windows)\b|~\/|\.\.\/)|C:\\\\/, "touches paths outside the workspace"]
+];
+function dangerReasons(name, text, list) {
+  return (list || (name === "python" ? PY_DANGER : DANGER)).filter(([re]) => re.test(text)).map(([, label]) => label);
+}
+function askApproval(title, reasons, text) {
+  return new Promise(resolve => {
+    const dlg = $("approveDlg");
+    $("apTitle").textContent = title;
+    const ul = $("apReasons"); ul.textContent = "";
+    reasons.forEach(r => { const li = document.createElement("li"); li.textContent = r; ul.appendChild(li); });
+    $("apCmd").textContent = text;
+    let done = false;
+    const finish = v => { if (done) return; done = true; dlg.close(); resolve(v); };
+    $("apAllow").onclick = () => finish(true);
+    $("apDeny").onclick = () => finish(false);
+    dlg.oncancel = e => { e.preventDefault(); finish(false); };
+    $("status").textContent = "Waiting for your approval…";
+    dlg.showModal(); $("apDeny").focus();
+  });
+}
+const whoTag = () => (agents.length > 1 ? agentNow().name + ": " : "");
+const DENIED = "The user DENIED this and it was NOT run. Do not retry it. Choose a safer approach or ask the user what to do.";
+async function gate(name, a) {
+  const text = name === "python" ? (a.code ?? "") : (a.command ?? "");
+  const reasons = dangerReasons(name, text);
+  if (!reasons.length && S.approve !== "all") return null;
+  return (await askApproval(whoTag() + (reasons.length ? "Approve dangerous command?" : "Approve command?"), reasons, cmdText(name, a))) ? null : DENIED;
+}
+async function gateFile(a) {
+  const ext = String(a.path ?? "").split(".").pop().toLowerCase();
+  const list = ext === "py" ? PY_DANGER : ["sh", "bash", "zsh", "bat", "cmd", "ps1"].includes(ext) ? DANGER : null;
+  if (!list) return null;
+  const reasons = dangerReasons("", a.content ?? "", list);
+  if (!reasons.length) return null;
+  return (await askApproval(whoTag() + "Approve writing a script with risky code?", reasons, cmdText("write_file", a))) ? null : DENIED;
+}
+async function visionAsk(dataUrl, prompt) {
+  if (!S.visionModel) throw new Error("Set a vision model in Settings");
+  const headers = { "Content-Type": "application/json" };
+  if (S.key) headers.Authorization = "Bearer " + S.key;
+  const r = await fetch(S.endpoint, { method: "POST", headers, body: JSON.stringify({ model: S.visionModel, temperature: 0.1, max_tokens: 1500, messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: dataUrl } }] }] }) });
+  const raw = await r.text(); let d = null; try { d = JSON.parse(raw); } catch {}
+  if (!r.ok || d?.error) { if (isRateLimit(r, d)) throw rateLimitError(r, d, raw); throw new Error("Vision model: " + (d?.error?.message || raw.slice(0, 300))); }
+  return d?.choices?.[0]?.message?.content || "(no description)";
+}
+const COMPUTER_TOOLS = ["screenshot", "mouse_move", "click", "drag", "scroll", "type_text", "press_key"];
+async function computerTool(name, a) {
+  if (!(isBridge() && S.computer !== "off")) return "Error: computer control is off (enable it in Settings and start bridge.py with --computer)";
+  if (name === "screenshot") {
+    const r = await bridge("/screenshot", { grid: true });
+    const url = "data:image/jpeg;base64," + r.image;
+    if (window._step) { const img = new Image(); img.src = url; window._step.appendChild(img); scrollDown(); }
+    const desc = await visionAsk(url, `This is a screenshot of the user's computer screen, ${r.width}x${r.height} pixels, with a red coordinate grid whose labels give pixel x,y positions. Describe what is on screen: the active window, visible text, and each clickable element (buttons, links, text fields, icons, menu items) with the approximate (x, y) pixel position of its center, read from the grid. Be precise and concise.` + (a.question ? "\nPay particular attention to: " + a.question : ""));
+    return `[Screen ${r.width}x${r.height}]\n` + desc;
+  }
+  const map = { mouse_move: "move", click: "click", drag: "drag", scroll: "scroll", type_text: "type", press_key: "key" };
+  if (S.computer === "ask" && !(await askApproval("Allow the agent to do this on your PC?", [], cmdText(name, a)))) return DENIED;
+  return (await bridge("/computer", { ...a, action: map[name] })).message;
+}
+async function execTool(name, a) {
+  if (COMPUTER_TOOLS.includes(name)) return computerTool(name, a);
+  switch (name) {
+    case "bash": {
+      if (!isBridge()) return runShell(a.command);
+      const denied = await gate("bash", a); if (denied) return denied;
+      return bridgeExec(a.command);
+    }
+    case "python":
+      if (isBridge()) {
+        const denied = await gate("python", a); if (denied) return denied;
+        await bridge("/write", { path: ".agent_snippet.py", content: a.code }); return bridgeExec("python3 .agent_snippet.py");
+      }
+      return runPython(a.code);
+    case "javascript": return runJS(a.code);
+    case "write_file":
+      if (isBridge()) { const denied = await gateFile(a); if (denied) return denied; await bridge("/write", { path: a.path, content: a.content }); } else vWrite(a.path, a.content);
+      currentTurn?.created.add(fkey(a.path));
+      return "Wrote " + a.path;
+    case "read_file":
+      if (isBridge()) return (await bridge("/read", { path: a.path })).content;
+      return vfs.get(norm(a.path)) ?? "Error: no such file";
+    case "present_files": {
+      const paths = String(a.paths ?? "").split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
+      if (!paths.length) return "Error: give at least one file path";
+      const ok = [], bad = [];
+      for (const pth of paths) {
+        try {
+          const c = isBridge() ? (await bridge("/read", { path: pth })).content : vfs.get(norm(pth));
+          if (c === undefined) throw new Error("no such file");
+          presentCard(currentTurn, pth, c); currentTurn?.presented.add(fkey(pth)); ok.push(pth);
+        } catch (e) { bad.push(pth + " (" + e.message + ")"); }
+      }
+      return (ok.length ? "Presented to the user: " + ok.join(", ") : "") + (bad.length ? "\nCould not present: " + bad.join("; ") : "");
+    }
+    case "create_plugin": return createPlugin(a);
+    case "delete_plugin": return deletePlugin(a);
+    case "list_agents": return listAgents();
+    case "ask_agent": return askAgent(a);
+    case "send_file": return sendFile(a);
+    case "pcb": return pcbAction(a);
+    case "video": return videoAction(a);
+    case "browser": return browserAction(a);
+    case "web_search": return webSearch(a.query);
+    case "fetch_url": return fetchUrl(a.url);
+    default: { const pl = (agentNow().plugins || []).find(x => x.name === name); return pl ? runPlugin(pl, a) : "Unknown tool " + name; }
+  }
+}
+
+/* ================= chat UI ================= */
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function inline(raw) {
+  const codes = [];
+  let s = esc(raw).replace(/`([^`\n]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+       .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>")
+       .replace(/(^|[^\w])_([^_\n]+)_(?!\w)/g, "$1<em>$2</em>")
+       .replace(/~~([^~\n]+)~~/g, "<del>$1</del>")
+       .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)"]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => "<code>" + codes[+i] + "</code>");
+}
+function md(src) {
+  const lines = src.replace(/\r/g, "").split("\n");
+  const LI = /^\s*([-*+]|\d+[.)])\s+/;
+  const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+  let out = "", i = 0, para = [];
+  const flush = () => { if (para.length) { out += "<p>" + inline(para.join("\n")).replace(/\n/g, "<br>") + "</p>"; para = []; } };
+  while (i < lines.length) {
+    const l = lines[i]; let m;
+    if (/^\s*```/.test(l)) {
+      flush(); const code = []; i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
+      i++; out += "<pre><code>" + esc(code.join("\n")) + "</code></pre>"; continue;
+    }
+    if ((m = l.match(/^(#{1,6})\s+(.*)$/))) { flush(); out += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; i++; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { flush(); out += "<hr>"; i++; continue; }
+    if (/^>/.test(l)) {
+      flush(); const q = [];
+      while (i < lines.length && /^>/.test(lines[i])) q.push(lines[i++].replace(/^>\s?/, ""));
+      out += "<blockquote>" + md(q.join("\n")) + "</blockquote>"; continue;
+    }
+    if (LI.test(l)) {
+      flush(); const ord = /^\s*\d/.test(l), items = [];
+      while (i < lines.length && LI.test(lines[i])) items.push(lines[i++].replace(LI, ""));
+      const t = ord ? "ol" : "ul";
+      out += `<${t}>` + items.map(x => "<li>" + inline(x) + "</li>").join("") + `</${t}>`; continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+      flush(); const head = cells(l); i += 2; const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]));
+      out += '<div class="tbl"><table><thead><tr>' + head.map(h => "<th>" + inline(h) + "</th>").join("") + "</tr></thead><tbody>" +
+        rows.map(r => "<tr>" + r.map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>"; continue;
+    }
+    if (!l.trim()) { flush(); i++; continue; }
+    para.push(l); i++;
+  }
+  flush(); return out;
+}
+function scrollDown() { $("chat").scrollTop = $("chat").scrollHeight; }
+function addUser(text) { rec({ t: "user", text }); $("empty")?.remove(); const d = document.createElement("div"); d.className = "msg user"; d.textContent = text; $("col").appendChild(d); scrollDown(); }
+function addThinking(turn, text) {
+  rec({ t: "think", text });
+  const d = document.createElement("details"), sm = document.createElement("summary"), tt = document.createElement("div");
+  d.className = "think"; tt.className = "tt"; tt.textContent = text.trim();
+  sm.textContent = "Thinking \u00b7 " + text.trim().replace(/\s+/g, " ").slice(0, 70);
+  d.append(sm, tt); turn.appendChild(d); scrollDown();
+}
+function addTurn(name) {
+  rec({ t: "turn", agent: name });
+  const d = document.createElement("div"); d.className = "msg bot";
+  if (name && agents.length > 1) { const w = document.createElement("div"); w.className = "who"; w.textContent = name; d.appendChild(w); }
+  $("col").appendChild(d); return d;
+}
+function addText(turn, text, err) { rec({ t: "text", text, err: !!err }); const d = document.createElement("div"); if (err) turn.classList.add("err"); d.innerHTML = md(text); turn.appendChild(d); scrollDown(); }
+function getGroup(turn) {
+  if (!turn._g) {
+    const d = document.createElement("details"), sm = document.createElement("summary"), body = document.createElement("div");
+    d.className = "group"; body.className = "gbody"; d.append(sm, body); turn.appendChild(d);
+    turn._g = { d, sm, body, n: 0 };
+  }
+  return turn._g;
+}
+function cmdText(name, a) {
+  switch (name) {
+    case "bash": return "$ " + (a.command ?? "");
+    case "python": case "javascript": return name + "\n" + (a.code ?? "");
+    case "write_file": return "write_file " + (a.path ?? "") + "\n" + (a.content ?? "");
+    case "read_file": return "read_file " + (a.path ?? "");
+    case "present_files": return "present_files\n" + (a.paths ?? "");
+    case "web_search": return "web_search " + (a.query ?? "");
+    case "fetch_url": return "fetch_url " + (a.url ?? "");
+    case "screenshot": return "screenshot" + (a.question ? " " + a.question : "");
+    case "mouse_move": return `mouse_move (${a.x}, ${a.y})`;
+    case "click": return `click (${a.x}, ${a.y})` + (a.button ? " " + a.button : "") + (a.clicks ? " x" + a.clicks : "");
+    case "drag": return `drag (${a.x}, ${a.y}) -> (${a.x2}, ${a.y2})`;
+    case "scroll": return "scroll " + a.amount;
+    case "type_text": return "type_text " + JSON.stringify(a.text ?? "");
+    case "press_key": return "press_key " + (a.keys ?? "");
+    case "ask_agent": return `ask_agent ${a.agent}\n${a.message ?? ""}`;
+    case "send_file": return `send_file ${a.path} -> ${a.agent}`;
+    case "list_agents": return "list_agents";
+    case "create_plugin": return `create_plugin ${a.name}(${a.params ?? ""})\n${a.code ?? ""}`;
+    case "delete_plugin": return "delete_plugin " + (a.name ?? "");
+    case "pcb": case "video": case "browser": return name + " " + Object.entries(a).filter(([, v]) => v !== "").map(([k, v]) => k + "=" + String(v).slice(0, 60)).join(" ");
+    default: return name + " " + JSON.stringify(a);
+  }
+}
+function addTool(turn, name, args) {
+  const ev = rec({ t: "tool", name, args, result: null, open: false });
+  const g = getGroup(turn); g.n++;
+  const text = cmdText(name, args);
+  g.sm.textContent = `Ran ${g.n} command${g.n > 1 ? "s" : ""} \u00b7 ${text.split("\n")[0].slice(0, 70)}`;
+  const step = document.createElement("div"); step.className = "step";
+  const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = name;
+  const cmd = document.createElement("pre"); cmd.className = "cmd"; cmd.textContent = text;
+  const out = document.createElement("pre"); out.className = "out"; out.textContent = "running…";
+  window._step = step;
+  step.append(lbl, cmd, out); g.body.appendChild(step); scrollDown();
+  return (result, open) => { ev.result = result; ev.open = !!open; out.textContent = result; if (open) g.d.open = true; scrollDown(); };
+}
+
+function presentCard(turn, path, content) {
+  rec({ t: "present", path, content });
+  const card = document.createElement("div"); card.className = "pcard";
+  const head = document.createElement("div"); head.className = "ph";
+  const name = document.createElement("span"); name.className = "pn"; name.textContent = path;
+  const size = document.createElement("span"); size.className = "pz";
+  const bytes = new Blob([content]).size; size.textContent = bytes < 1024 ? bytes + " B" : (bytes / 1024).toFixed(1) + " KB";
+  const prev = document.createElement("button"); prev.textContent = "Preview";
+  const dl = document.createElement("button"); dl.textContent = "Download"; dl.className = "primary";
+  head.append(name, size, prev, dl); card.appendChild(head);
+  dl.onclick = () => { const u = URL.createObjectURL(new Blob([content])), a = document.createElement("a"); a.href = u; a.download = path.split("/").pop(); a.click(); URL.revokeObjectURL(u); };
+  const ext = path.split(".").pop().toLowerCase(); let body = null;
+  prev.onclick = () => {
+    if (body) { body.hidden = !body.hidden; prev.textContent = body.hidden ? "Preview" : "Hide"; return; }
+    body = document.createElement("div"); body.className = "pb";
+    if (["html", "htm", "svg"].includes(ext)) {
+      body.classList.add("frame");
+      const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts"); f.srcdoc = content; body.appendChild(f);
+    } else if (ext === "md") body.innerHTML = md(content);
+    else { const pre = document.createElement("pre"); pre.textContent = content.slice(0, 20000) + (content.length > 20000 ? "\n… (truncated)" : ""); body.appendChild(pre); }
+    card.appendChild(body); prev.textContent = "Hide"; scrollDown();
+  };
+  prev.onclick();
+  turn.appendChild(card); scrollDown();
+}
+const fkey = p => String(p).replace(/^\.?\//, "");
+async function listFilesAny() { return isBridge() ? (await bridge("/files")).files : [...vfs.keys()]; }
+async function readAny(path) {
+  if (isBridge()) return (await bridge("/read", { path })).content;
+  const c = vfs.get(norm(path)); if (c === undefined) throw new Error("no such file"); return c;
+}
+async function unpresented(turn) {
+  const cand = new Set(turn.created);
+  const now = (await listFilesAny().catch(() => [])).map(fkey);
+  for (const f of now) {
+    if (turn.startFiles.has(f) || cand.has(f) || f.split("/").pop().startsWith(".")) continue;
+    try { if (!/[\u0000\ufffd]/.test(await readAny(f))) cand.add(f); } catch {}
+  }
+  return [...cand].filter(f => !turn.presented.has(f));
+}
+let currentTurn = null;
+let history = [], busy = false, stopped = false;
+
+/* ================= conversation history ================= */
+const CHATS_KEY = "agent_chats_v1";
+const PLACEHOLDER = '<div class="empty" id="empty">Ask me to write code. I will create the files, compile them, run tests and fix errors.</div>';
+let chats = [], curId = null, replaying = false, events = [];
+let limitUntil = 0, limitDetail = "", statusIsLimit = false;   // rate limit state belongs to the open chat only
+try { chats = JSON.parse(localStorage.getItem(CHATS_KEY) || "[]"); } catch { chats = []; }
+function rec(e) { if (!replaying) events.push(e); return e; }
+function writeChats() {
+  for (let i = 0; i < 8; i++) {
+    try { localStorage.setItem(CHATS_KEY, JSON.stringify(chats)); return; }
+    catch {
+      const victim = chats.filter(c => c.id !== curId).sort((a, b) => a.updated - b.updated)[0];
+      if (!victim) return;
+      chats.splice(chats.indexOf(victim), 1);
+    }
+  }
+}
+function titleFrom(h) {
+  const m = h.find(x => x.role === "user" && !String(x.content).startsWith("<tool_result"));
+  const t = String(m?.content ?? "").split("\n")[0].trim();
+  return (t || "New chat").slice(0, 48);
+}
+function persist() {
+  if (!history.length) return;
+  let c = chats.find(x => x.id === curId);
+  if (!c) { c = { id: Date.now().toString(36), title: "", created: Date.now() }; curId = c.id; chats.push(c); }
+  if (!c.title) c.title = titleFrom(history);
+  Object.assign(c, { updated: Date.now(), history, events, workspaces: snapshotWorkspaces(), agentId: leadId, studio: studioForSave(), subHist, limitUntil, limitDetail });
+  writeChats(); renderSide();
+}
+function renderSide() {
+  const box = $("chatList"); box.textContent = "";
+  [...chats].sort((a, b) => b.updated - a.updated).forEach(c => {
+    const row = document.createElement("div"); row.className = "item" + (c.id === curId ? " active" : "");
+    const t = document.createElement("span"); t.className = "it"; t.textContent = c.title || "New chat"; t.title = "Double-click to rename";
+    const d = document.createElement("small"); d.textContent = new Date(c.updated).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const x = document.createElement("b"); x.textContent = "\u00d7"; x.title = "Delete";
+    x.onclick = ev => { ev.stopPropagation(); if (!busy && confirm("Delete this conversation?")) deleteChat(c.id); };
+    row.onclick = () => openChat(c.id);
+    row.ondblclick = () => { const n = prompt("Rename conversation", c.title); if (n && n.trim()) { c.title = n.trim(); writeChats(); renderSide(); } };
+    row.append(t, d, x); box.appendChild(row);
+  });
+  if (!chats.length) { const h = document.createElement("div"); h.className = "hint"; h.style.padding = "8px 12px"; h.textContent = "No conversations yet."; box.appendChild(h); }
+}
+function resetWorkspace() {
+  vfs.clear(); dirs.clear(); dirs.add("/"); cwd = "/";
+  wsStore = {}; wsCurrent = leadId; studio = {}; studioRT = {}; subHist = {};
+  limitUntil = 0; limitDetail = ""; if ($("limitDlg").open) $("limitDlg").close(); limitTick();
+}
+function renderChat() {
+  $("col").innerHTML = PLACEHOLDER;
+  if (!events.length) { syncAgentUI(); if ($("studio").classList.contains("open")) renderStudio(); return; }
+  $("col").textContent = ""; replaying = true; let turn = null;
+  try {
+    for (const e of events) {
+      if (e.t === "user") addUser(e.text);
+      else if (e.t === "turn") turn = addTurn(e.agent);
+      else if (!turn) continue;
+      else if (e.t === "text") addText(turn, e.text, e.err);
+      else if (e.t === "think") addThinking(turn, e.text);
+      else if (e.t === "tool") { const done = addTool(turn, e.name, e.args); done(e.result ?? "(no result saved)", e.open); }
+      else if (e.t === "present") presentCard(turn, e.path, e.content);
+    }
+  } finally { replaying = false; }
+  $("chat").scrollTop = $("chat").scrollHeight;
+  syncAgentUI(); if ($("studio").classList.contains("open")) renderStudio();
+}
+function openChat(id) {
+  if (busy) return;
+  persist();
+  const c = chats.find(x => x.id === id); if (!c) return;
+  curId = id; history = c.history || []; events = c.events || [];
+  leadId = agents.some(x => x.id === c.agentId) ? c.agentId : "main";
+  resetWorkspace(); restoreWorkspaces(c);
+  studio = c.studio || {}; subHist = c.subHist || {};
+  if (c.limitUntil > Date.now()) { limitUntil = c.limitUntil; limitDetail = c.limitDetail || ""; }
+  limitTick();
+  renderChat(); renderSide(); $("side").classList.remove("open");
+}
+function newChat() {
+  if (busy) return;
+  persist(); curId = null; history = []; events = []; resetWorkspace();
+  renderChat(); renderSide(); $("side").classList.remove("open");
+}
+function deleteChat(id) {
+  chats = chats.filter(c => c.id !== id); writeChats();
+  if (id === curId) { curId = null; history = []; events = []; resetWorkspace(); renderChat(); }
+  renderSide();
+}
+function fmtMs(ms) {
+  const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
+}
+function isRateLimit(r, data) {
+  const e = data?.error;
+  return r.status === 429 || e?.code === "rate_limit_exceeded" || e?.type === "tokens" ||
+    /rate.?limit|tokens per (minute|day)|too many requests/i.test(e?.message || "");
+}
+function rateLimitError(r, data, raw) {
+  const msg = String(data?.error?.message || raw).slice(0, 400);
+  let ms = 0;
+  const ra = r.headers?.get("retry-after");
+  if (ra && !isNaN(+ra)) ms = +ra * 1000;
+  const m = msg.match(/try again in\s+([0-9hms.\s]+)/i);
+  if (!ms && m) for (const [, n, u] of m[1].matchAll(/(\d+(?:\.\d+)?)\s*(ms|h|m|s)/gi)) ms += +n * { ms: 1, s: 1000, m: 60000, h: 3600000 }[u.toLowerCase()];
+  return Object.assign(new Error(msg), { rateLimit: true, waitMs: ms > 0 ? ms : 60000 });
+}
+function renderLimit() {
+  const left = limitUntil - Date.now();
+  $("limText").textContent = left > 0
+    ? "You\u2019ve hit the token rate limit for this chat. It can send again in " + fmtMs(left) + ". Your other chats aren\u2019t affected."
+    : "The limit has reset. You can send again.";
+  $("limDetail").textContent = limitDetail;
+}
+function showLimit() { renderLimit(); if (!$("limitDlg").open) $("limitDlg").showModal(); }
+function handleLimit(e) { limitUntil = Date.now() + e.waitMs; limitDetail = e.message; persist(); showLimit(); limitTick(); }
+function limitTick() {
+  const left = limitUntil - Date.now();
+  if (left > 0) {
+    if ($("limitDlg").open) renderLimit();
+    if (!busy) { $("send").disabled = true; $("status").textContent = "Limit hit \u00b7 this chat can send again in " + fmtMs(left); statusIsLimit = true; }
+  } else {
+    if (limitUntil) { limitUntil = 0; limitDetail = ""; persist(); if ($("limitDlg").open) $("limitDlg").close(); }
+    if (!busy) { $("send").disabled = false; if (statusIsLimit) { $("status").textContent = ""; statusIsLimit = false; } }
+  }
+}
+setInterval(limitTick, 1000);
+$("limOk").onclick = () => $("limitDlg").close();
+$("sideNew").onclick = newChat;
+$("histBtn").onclick = () => $("side").classList.toggle("open");
+$("clearAll").onclick = () => { if (busy || !chats.length) return; if (confirm("Delete ALL saved conversations?")) { chats = []; writeChats(); curId = null; history = []; events = []; resetWorkspace(); renderChat(); renderSide(); } };
+renderSide();
+function toolPrompt(agent = agentNow()) {
+  const defs = getTools(agent).map(t => { const f = t.function; return `- ${f.name}(${Object.keys(f.parameters.properties).join(", ")}): ${f.description}`; }).join("\n");
+  return `
+
+TOOLS
+You act by writing tool calls as plain text. IMPORTANT: the API's native function calling and JSON tool calls are disabled and will fail; never use them, only the text format below. Parameter values are raw text: never JSON-encode or escape them.
+
+<tool name="TOOL_NAME">
+<param name="PARAM_NAME">
+value
+</param>
+</tool>
+
+Example:
+<tool name="write_file">
+<param name="path">hello.py</param>
+<param name="content">
+print("hello")
+</param>
+</tool>
+
+Rules: after writing tool calls, stop and wait. Results arrive in the next message inside <tool_result> tags. Never invent tool results. ${S.reasoningMode === "ignore" ? "NEVER write tool calls, commands or code to run inside your private reasoning: reasoning is never executed. Put every <tool> block in your visible reply, and use your reasoning only to think." : "Write your <tool> blocks in your visible reply when you can; any <tool> block you write inside your reasoning is executed too."} You may write a short explanation before a call. Use only the tool names listed below (there is no apply_patch or container.exec; create and edit files with write_file). REPLY STRUCTURE for any task that needs tools:
+1. INTRO: before your first tool call, write one or two sentences saying what you are about to do.
+2. WORK: call tools, fixing errors until everything works.
+3. PRESENT: you MUST call present_files (one path per line) for every file you create, so the user gets each one as a card. The system checks this and will remind you if you forget.
+4. OUTRO: finish with a short Markdown message and no tool call: what you built, the commands you ran to build and test it with their results, how to run it, and any caveats.
+For simple questions that need no tools, just answer.
+
+${S.system.includes(NO_RESULT_RULE) ? "" : NO_RESULT_RULE + "\n\n"}Available tools:
+${defs}`;
+}
+function parseCalls(text) {
+  const calls = [], re = /<tool name="([^"]+)">([\s\S]*?)(?:<\/tool>|$)/g; let m;
+  while ((m = re.exec(text)) && m[0]) {
+    const args = {}, pre = /<param name="([^"]+)">([\s\S]*?)<\/param>/g; let p;
+    while ((p = pre.exec(m[2]))) args[p[1]] = p[2].replace(/^\r?\n/, "").replace(/\r?\n$/, "");
+    calls.push({ name: m[1], args });
+  }
+  return calls;
+}
+function salvageCall(fg) {
+  const m = fg.match(/^\s*\{\s*"name"\s*:\s*"([^"]+)"\s*,\s*"arguments"\s*:\s*([\s\S]*?)\s*\}\s*$/);
+  if (!m) return null;
+  const key = { bash: "command", python: "code", javascript: "code", read_file: "path", web_search: "query", fetch_url: "url", present_files: "paths" }[m[1]];
+  let v = m[2].trim();
+  if (!key || !v || v.startsWith("{") || !getTools().some(t => t.function.name === m[1])) return null;
+  if (/^".*"$/s.test(v)) { try { v = JSON.parse(v); } catch {} }
+  return `<tool name="${m[1]}">\n<param name="${key}">\n${v}\n</param>\n</tool>`;
+}
+function recoverCall(fg) {
+  if (typeof fg !== "string") return null;
+  let o; try { o = JSON.parse(fg); } catch { return salvageCall(fg); }
+  if (Array.isArray(o)) o = o[0];
+  let name = o?.name, args = o?.arguments;
+  if (typeof args === "string") { try { args = JSON.parse(args); } catch { return null; } }
+  if (typeof name !== "string" || !args || typeof args !== "object") return null;
+  name = name.replace(/^functions\./, "");
+  if (/^(container\.exec|shell|exec)$/.test(name) && Array.isArray(args.cmd)) {
+    const c = args.cmd; args = { command: c.length >= 3 && /^-\w*c/.test(c[1]) ? c[2] : c.join(" ") }; name = "bash";
+  }
+  if (!getTools().some(t => t.function.name === name)) return null;
+  return `<tool name="${name}">\n` + Object.entries(args).map(([k, v]) => `<param name="${k}">\n${typeof v === "string" ? v : JSON.stringify(v)}\n</param>`).join("\n") + "\n</tool>";
+}
+function computerNote() {
+  if (!(isBridge() && S.computer !== "off")) return "";
+  return "\n\n" + (S.computerPrompt || COMPUTER_GUIDE);
+}
+function buildSystem(agent) {
+  const others = agents.filter(x => x.id !== agent.id);
+  const who = `\n\nYou are ${agent.name}.` + (agent.role ? " " + agent.role : "") +
+    (others.length ? "\nYour teammates (reach them with ask_agent; every agent has its own workspace, so share files with send_file): " +
+      others.map(x => x.name + (x.role ? " (" + x.role.split("\n")[0].slice(0, 80) + ")" : "")).join("; ") + ". You stay responsible for the final answer to the user." : "");
+  return S.system + who + toolPrompt(agent) + studioNote(agent) + computerNote() + (isBridge()
+    ? "\n\nEnvironment: real Linux shell in your own workspace folder. Compilers depend on the machine; run `which gcc` if unsure."
+    : "\n\nEnvironment: a simulated shell in a browser with NO compilers. Real execution exists only for Python and JavaScript, so use those to build and test, and tell the user when a language needs the Linux bridge (Settings).");
+}
+async function callLLM(agent = agentNow(), hist = history) {
+  const sv = svc(agent), sys = buildSystem(agent);
+  const headers = { "Content-Type": "application/json" };
+  if (sv.key) headers.Authorization = "Bearer " + sv.key;
+  let nudge = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const extra = nudge ? [{ role: "system", content: nudge }] : [];
+    const r = await fetch(sv.endpoint, { method: "POST", headers, body: JSON.stringify({ model: sv.model, temperature: S.temp, max_tokens: 8192, messages: [{ role: "system", content: sys }, ...hist, ...extra] }) });
+    const raw = await r.text();
+    let data = null; try { data = JSON.parse(raw); } catch {}
+    if (!r.ok || data?.error) {
+      if (data?.error?.code === "tool_use_failed") {
+        const rec = recoverCall(data.error.failed_generation);
+        if (rec) return { text: rec, reasoning: "" };
+        nudge = "Your last reply was rejected because you used the API's native function calling, which is disabled. Write the call as a plain text block instead: <tool name=\"NAME\"><param name=\"KEY\">value</param></tool>";
+        $("status").textContent = "Model used native function calling, retrying…";
+        continue;
+      }
+      if (data?.error?.code === "output_parse_failed") {
+        // the server could not parse what the model wrote; the text is still in failed_generation
+        const fg = String(data.error.failed_generation ?? "");
+        if (fg.includes('<tool name="')) return { text: fg, reasoning: "" };
+        const rec = recoverCall(fg); if (rec) return { text: rec, reasoning: "" };
+        if (attempt < 2) {
+          nudge = "Your last output could not be parsed by the server. Reply in plain text, and write any tool call only as a <tool name=\"NAME\"><param name=\"KEY\">value</param></tool> block. Do not use JSON, special tokens or channel markers.";
+          $("status").textContent = "Output could not be parsed, retrying…";
+          continue;
+        }
+        if (fg.trim()) return { text: fg, reasoning: "" };
+      }
+      if (isRateLimit(r, data)) throw rateLimitError(r, data, raw);
+      throw new Error((data?.error?.message || "HTTP " + r.status) + " | " + raw.slice(0, 400));
+    }
+    if (!data) throw new Error("Proxy returned non-JSON: " + raw.slice(0, 300));
+    const c = data.choices?.[0];
+    let text = c?.message?.content ?? c?.text ?? data.response ?? data.result?.response;
+    let reasoning = c?.message?.reasoning ?? c?.message?.reasoning_content ?? "";
+    if (typeof text === "string") text = text.replace(/<think>([\s\S]*?)<\/think>/g, (_, t) => { reasoning += (reasoning ? "\n" : "") + t.trim(); return ""; });
+    if (reasoning.includes('<tool name="') && !(typeof text === "string" && text.includes('<tool name="'))) {
+      const i = reasoning.indexOf('<tool name="'), j = reasoning.lastIndexOf("</tool>"), blocks = reasoning.slice(i, j > i ? j + 7 : undefined);
+      if (S.reasoningMode !== "ignore") {
+        // commands the model wrote in its thinking are executed like any other tool call
+        const visible = typeof text === "string" ? text.trim() : "";
+        text = (visible ? visible + "\n" : "") + blocks;
+        reasoning = reasoning.slice(0, i) + (j > i ? reasoning.slice(j + 7) : "");
+      } else if (typeof text !== "string" || !text.trim()) {
+        if (attempt === 2) throw new Error("The model keeps writing its tool calls inside its reasoning, which is set to be ignored. Change that in Settings or try a different model.");
+        nudge = "You wrote a tool call inside your private reasoning, where it is not executed. Write the <tool> block in your visible reply instead.";
+        $("status").textContent = "Tool call was inside the reasoning, retrying…";
+        continue;
+      }
+    }
+    if (typeof text !== "string" && !c) throw new Error("Unexpected response from proxy (check the endpoint path in Settings): " + raw.slice(0, 400));
+    if (typeof text === "string" && text.trim() && !text.trim().startsWith("<tool_result")) return { text, reasoning };
+    if (attempt === 2) throw new Error("The model returned an empty reply (finish_reason: " + (c?.finish_reason ?? "unknown") + "). Raw: " + raw.slice(0, 300));
+    nudge = "Your last reply was empty. Reply with a short explanation, then either a <tool> call or your final Markdown answer. Never write <tool_result> yourself; the system provides results.";
+    $("status").textContent = "Empty reply, retrying…";
+  }
+  throw new Error("The model keeps using native function calling, which the proxy rejects. Try a different model in Settings (for example llama-3.3-70b-versatile).");
+}
+async function loop(turn) {
+  for (let i = 0; i < S.steps && !stopped; i++) {
+    $("status").textContent = "Thinking… (step " + (i + 1) + ")";
+    const llm = await callLLM(); let text = llm.text;
+    if (llm.reasoning) addThinking(turn, llm.reasoning);
+    const cut = text.indexOf("<tool_result"); if (cut >= 0) text = text.slice(0, cut);
+    history.push({ role: "assistant", content: text });
+    const calls = parseCalls(text);
+    const shown = text.replace(/<tool name="[\s\S]*?(?:<\/tool>|$)/g, "").trim();
+    if (shown) addText(turn, shown);
+    if (!calls.length) {
+      if (!shown) addText(turn, "(empty reply)");
+      const missing = await unpresented(turn);
+      if (missing.length) {
+        if (!turn.nudged) {
+          turn.nudged = true;
+          history.push({ role: "user", content: "[system] You created files but did not present them: " + missing.join(", ") + ". Call present_files for them now, then reply with one short sentence. Do not repeat your summary." });
+          continue;
+        }
+        for (const f of missing) { try { presentCard(turn, f, await readAny(f)); turn.presented.add(f); } catch {} }
+      }
+      return;
+    }
+    const results = []; let limitErr = null;
+    for (const c of calls) {
+      const done = addTool(turn, c.name, c.args);
+      $("status").textContent = "Running " + c.name + "…";
+      let result;
+      try { result = await execTool(c.name, c.args); } catch (e) { result = "Error: " + e.message; if (e.rateLimit) limitErr = e; }
+      result = String(result).slice(0, 6000);
+      done(result, /exit code [1-9]|Error/.test(result));
+      results.push(`<tool_result name="${c.name}">\n${result}\n</tool_result>`);
+    }
+    history.push({ role: "user", content: results.join("\n") }); persist();
+    if (limitErr) throw limitErr;
+  }
+  addText(turn, stopped ? "Stopped." : "Reached the step limit. Send another message to continue.");
+}
+function setBusy(b) { busy = b; $("send").textContent = b ? "Stop" : "Send"; if (!b) $("status").textContent = ""; if (b) { $("send").disabled = false; statusIsLimit = false; } else limitTick(); }
+let pending = [];
+function renderChips() {
+  const box = $("chips"); box.textContent = "";
+  pending.forEach((f, i) => {
+    const c = document.createElement("span"); c.textContent = f.name;
+    const x = document.createElement("b"); x.textContent = "\u00d7"; x.onclick = () => { pending.splice(i, 1); renderChips(); };
+    c.appendChild(x); box.appendChild(c);
+  });
+}
+const toB64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const fmtSize = n => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+async function saveUploads() {
+  const lines = [], names = [];
+  for (const f of pending) {
+    const name = "uploads/" + f.name.replace(/[\\/:*?"<>|]/g, "_");
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let text = null;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); if (text.includes("\u0000")) text = null; } catch { text = null; }
+    let line;
+    if (text !== null) {
+      if (isBridge()) await bridge("/write", { path: name, content: text }); else vWrite(name, text);
+      line = `- ${name} (${fmtSize(buf.length)}, text)` + (text.length <= 4000 ? "\n```\n" + text + "\n```" : " (large; use read_file)");
+    } else {
+      let saved = false;
+      if (isBridge()) { await bridge("/write", { path: name, b64: toB64(buf) }); saved = true; }
+      line = `- ${saved ? name : f.name} (${fmtSize(buf.length)}, binary${saved ? "" : ", NOT saved: binary uploads need the Linux bridge"})`;
+      if (f.type.startsWith("image/") && S.visionModel) {
+        $("status").textContent = "Reading " + f.name + "…";
+        try { line += "\n  Image description: " + await visionAsk("data:" + f.type + ";base64," + toB64(buf), "Describe this image in detail and transcribe any visible text."); }
+        catch (e) { line += "\n  (could not describe image: " + e.message + ")"; }
+      }
+    }
+    lines.push(line); names.push(f.name);
+  }
+  return { lines, names };
+}
+$("attach").onclick = () => $("fileInput").click();
+$("fileInput").onchange = e => { pending.push(...e.target.files); e.target.value = ""; renderChips(); };
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?.files?.length) { pending.push(...e.dataTransfer.files); renderChips(); } });
+
+async function send() {
+  if (busy) { stopped = true; return; }
+  if (limitUntil > Date.now()) { showLimit(); return; }
+  const text = $("input").value.trim(); if (!text && !pending.length) return;
+  $("input").value = ""; autosize(); stopped = false; setBusy(true);
+  let content = text, shown = text;
+  if (pending.length) {
+    $("status").textContent = "Processing attachments…";
+    try {
+      const up = await saveUploads();
+      content = (text || "Please look at the attached files.") + "\n\n[Attached files, saved in the workspace]\n" + up.lines.join("\n");
+      shown = (text ? text + "\n" : "") + "\ud83d\udcce " + up.names.join(", ");
+    } catch (e) {
+      if (e.rateLimit) handleLimit(e);
+      addUser(text || "(attachments)"); addText(addTurn(), e.rateLimit ? "**Limit hit.** Try again once the limit resets." : "Upload failed: " + e.message, !e.rateLimit);
+      pending = []; renderChips(); setBusy(false); return;
+    }
+    pending = []; renderChips();
+  }
+  addUser(shown); history.push({ role: "user", content }); persist();
+  const turn = addTurn(lead().name); currentTurn = turn;
+  turn.created = new Set(); turn.presented = new Set(); turn.nudged = false;
+  turn.startFiles = new Set((await listFilesAny().catch(() => [])).map(fkey));
+  try { await loop(turn); } catch (e) {
+    if (e.rateLimit) { handleLimit(e); addText(turn, "**Limit hit.** This chat can continue in " + fmtMs(limitUntil - Date.now()) + ". Your other chats aren\u2019t affected."); }
+    else addText(turn, "Error: " + e.message, true);
+  }
+  setBusy(false); persist();
+}
+function autosize() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 160) + "px"; }
+$("input").addEventListener("input", autosize);
+$("input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("send").onclick = send;
+$("newBtn").onclick = newChat;
+
+/* ================= files dialog ================= */
+$("closeFiles").onclick = () => $("filesDlg").close();
+$("filesBtn").onclick = async () => {
+  const box = $("fileList"); box.textContent = "Loading…"; $("filesDlg").showModal();
+  const sel = $("fileAgent"); sel.textContent = "";
+  agents.forEach(x => { const o = document.createElement("option"); o.value = x.id; o.textContent = x.name + "'s workspace"; sel.appendChild(o); });
+  sel.value = leadId; sel.style.display = agents.length > 1 ? "" : "none";
+  sel.onchange = showFiles; showFiles();
+};
+async function showFiles() {
+  const box = $("fileList"), ag = agentById($("fileAgent").value || leadId);
+  await withAgent(ag, async () => {
+    let names = [];
+    try { names = isBridge() ? (await bridge("/files")).files : [...vfs.keys()].sort(); } catch (e) { box.textContent = "Error: " + e.message; return; }
+    if (!names.length) { box.textContent = "No files yet."; return; }
+    box.textContent = "";
+    for (const n of names) {
+      const row = document.createElement("div"); row.className = "file";
+      const sp = document.createElement("span"); sp.textContent = n;
+      const b = document.createElement("button"); b.textContent = "Download";
+      b.onclick = async () => {
+        const c = await withAgent(ag, () => isBridge() ? bridge("/read", { path: n }).then(r => r.content) : vfs.get(n));
+        const u = URL.createObjectURL(new Blob([c])), a = document.createElement("a");
+        a.href = u; a.download = n.split("/").pop(); a.click(); URL.revokeObjectURL(u);
+      };
+      row.append(sp, b); box.appendChild(row);
+    }
+  });
+}
+
+/* ================= agents ================= */
+const AGENTS_KEY = "helm_agents_v1";
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 20) || "agent";
+let agents = [];
+try { agents = JSON.parse(localStorage.getItem(AGENTS_KEY) || "[]"); } catch {}
+if (!agents.length) agents = [{ id: "main", name: "Helm", role: "" }];
+for (const a of agents) { a.role ||= ""; a.endpoint ||= ""; a.model ||= ""; a.key ||= ""; a.plugins ||= []; a.tools ||= { pcb: true, video: true, browser: true }; }
+agents[0].id = "main";
+let leadId = "main", actingAgent = null, agentDepth = 0;
+const saveAgents = () => { try { localStorage.setItem(AGENTS_KEY, JSON.stringify(agents)); } catch {} };
+const agentById = id => agents.find(a => a.id === id) || agents[0];
+const lead = () => agentById(leadId);
+const agentNow = () => actingAgent || lead();
+const findAgent = n => { const q = String(n ?? "").trim().toLowerCase(); return agents.find(a => a.name.toLowerCase() === q || a.id === q); };
+const svc = a => ({ endpoint: a.endpoint || S.endpoint, model: a.model || S.model, key: a.key || S.key });
+const wsName = () => { const a = agentNow(); return a.id === "main" ? "" : a.id; };
+
+/* each agent has its own workspace (browser mode swaps the virtual disk; bridge mode uses a folder) */
+let wsStore = {}, wsCurrent = "main", subHist = {};
+function useWorkspace(id) {
+  if (id === wsCurrent) return;
+  wsStore[wsCurrent] = { files: Object.fromEntries(vfs), dirs: [...dirs], cwd };
+  const w = wsStore[id] || { files: {}, dirs: ["/"], cwd: "/" };
+  vfs.clear(); for (const [k, v] of Object.entries(w.files)) vfs.set(k, v);
+  dirs.clear(); (w.dirs.length ? w.dirs : ["/"]).forEach(d => dirs.add(d)); cwd = w.cwd || "/"; wsCurrent = id;
+}
+function snapshotWorkspaces() { const w = { ...wsStore }; w[wsCurrent] = { files: Object.fromEntries(vfs), dirs: [...dirs], cwd }; return w; }
+function restoreWorkspaces(c) {
+  const w = c.workspaces || (c.files ? { main: { files: c.files, dirs: c.dirs || ["/"], cwd: c.cwd || "/" } } : {});
+  wsStore = { ...w }; wsCurrent = leadId;
+  const cur = wsStore[leadId];
+  if (cur) { for (const [k, v] of Object.entries(cur.files || {})) vfs.set(k, v); (cur.dirs || []).forEach(d => dirs.add(d)); cwd = cur.cwd || "/"; delete wsStore[leadId]; }
+}
+async function withAgent(agent, fn) {
+  const prev = actingAgent, prevWs = wsCurrent;
+  actingAgent = agent; useWorkspace(agent.id);
+  try { return await fn(); } finally { actingAgent = prev; useWorkspace(prevWs); }
+}
+async function writeAny(path, content) { if (isBridge()) await bridge("/write", { path, content }); else vWrite(path, content); }
+
+function syncAgentUI() {
+  const fill = (sel, keep) => { sel.textContent = ""; agents.forEach(a => { const o = document.createElement("option"); o.value = a.id; o.textContent = a.name; sel.appendChild(o); }); sel.value = agents.some(a => a.id === keep) ? keep : leadId; sel.style.display = agents.length > 1 ? "" : "none"; };
+  fill($("agentSel"), leadId); fill($("stAgent"), $("stAgent").value || leadId);
+}
+$("agentSel").onchange = () => {
+  if (busy) { $("agentSel").value = leadId; return; }
+  const id = $("agentSel").value; useWorkspace(id); leadId = id; persist(); renderStudio();
+};
+
+/* ---- agents dialog ---- */
+let editingId = "main";
+function renderAgentsDlg() {
+  const list = $("agList"); list.textContent = "";
+  agents.forEach(a => { const b = document.createElement("button"); b.textContent = a.name; if (a.id === editingId) b.className = "on"; b.onclick = () => { editingId = a.id; renderAgentsDlg(); }; list.appendChild(b); });
+  const a = agentById(editingId);
+  $("ag_name").value = a.name; $("ag_role").value = a.role; $("ag_endpoint").value = a.endpoint; $("ag_model").value = a.model; $("ag_key").value = a.key;
+  $("ag_pcb").checked = a.tools.pcb !== false; $("ag_video").checked = a.tools.video !== false; $("ag_browser").checked = a.tools.browser !== false;
+  const pl = $("ag_plugins"); pl.textContent = "";
+  if (!a.plugins.length) pl.textContent = "None yet. An agent can build one with its create_plugin tool.";
+  a.plugins.forEach(p => {
+    const row = document.createElement("div"); row.className = "plug";
+    const t = document.createElement("span"); t.textContent = p.name + "(" + p.params.join(", ") + ") " + (p.description || "");
+    const x = document.createElement("button"); x.textContent = "Delete"; x.onclick = () => { a.plugins = a.plugins.filter(q => q !== p); saveAgents(); renderAgentsDlg(); };
+    row.append(t, x); pl.appendChild(row);
+  });
+  $("agDelete").style.display = a.id === "main" ? "none" : "";
+}
+$("agentsBtn").onclick = () => { editingId = leadId; renderAgentsDlg(); $("agentsDlg").showModal(); };
+$("agAdd").onclick = () => {
+  let name = "Agent " + (agents.length + 1); while (findAgent(name)) name += "+";
+  const a = { id: slug(name) + "-" + Math.random().toString(36).slice(2, 6), name, role: "", endpoint: "", model: "", key: "", plugins: [], tools: { pcb: true, video: true, browser: true } };
+  agents.push(a); saveAgents(); editingId = a.id; renderAgentsDlg(); syncAgentUI();
+};
+$("agSave").onclick = () => {
+  const a = agentById(editingId), name = $("ag_name").value.trim();
+  if (!name) return alert("Give the agent a name.");
+  if (agents.some(x => x.id !== a.id && x.name.toLowerCase() === name.toLowerCase())) return alert("Another agent already uses that name.");
+  Object.assign(a, { name, role: $("ag_role").value.trim(), endpoint: $("ag_endpoint").value.trim(), model: $("ag_model").value.trim(), key: $("ag_key").value.trim(),
+    tools: { pcb: $("ag_pcb").checked, video: $("ag_video").checked, browser: $("ag_browser").checked } });
+  saveAgents(); syncAgentUI(); renderAgentsDlg();
+};
+$("agDelete").onclick = () => {
+  if (busy || editingId === "main" || !confirm("Delete this agent?")) return;
+  agents = agents.filter(a => a.id !== editingId);
+  if (leadId === editingId) { leadId = "main"; useWorkspace("main"); }
+  saveAgents(); editingId = "main"; syncAgentUI(); renderAgentsDlg();
+};
+$("agClose").onclick = () => $("agentsDlg").close();
+
+/* ---- teamwork: agents ask each other ---- */
+const BUILTIN = new Set(["bash", "python", "javascript", "write_file", "read_file", "present_files", "web_search", "fetch_url", "screenshot", "mouse_move", "click", "drag", "scroll", "type_text", "press_key", "create_plugin", "delete_plugin", "list_agents", "ask_agent", "send_file", "pcb", "video", "browser"]);
+const TOOL_BLOCK = /<tool name="[\s\S]*?(?:<\/tool>|$)/g;
+function listAgents() { return agents.map(a => `- ${a.name}${a.id === agentNow().id ? " (you)" : ""}: ${a.role ? a.role.split("\n")[0].slice(0, 120) : "(no role set)"}`).join("\n"); }
+async function runAgentTask(agent, message) {
+  const h = (subHist[agent.id] ||= []);
+  h.push({ role: "user", content: message });
+  const activity = [], tray = document.createElement("div"); tray.created = new Set(); tray.presented = new Set();
+  const prevTurn = currentTurn; currentTurn = tray; agentDepth++;
+  try {
+    const reply = await withAgent(agent, async () => {
+      for (let i = 0; i < 12 && !stopped; i++) {
+        $("status").textContent = `${agent.name} is working… (step ${i + 1})`;
+        const llm = await callLLM(agent, h);
+        let text = llm.text; const cut = text.indexOf("<tool_result"); if (cut >= 0) text = text.slice(0, cut);
+        h.push({ role: "assistant", content: text });
+        const calls = parseCalls(text), shown = text.replace(TOOL_BLOCK, "").trim();
+        if (!calls.length) return shown || "(no reply)";
+        const results = [];
+        for (const c of calls) {
+          let result; try { result = await execTool(c.name, c.args); } catch (e) { if (e.rateLimit) throw e; result = "Error: " + e.message; }
+          result = String(result).slice(0, 4000);
+          activity.push(cmdText(c.name, c.args).split("\n")[0].slice(0, 110) + "  ->  " + result.split("\n")[0].slice(0, 90));
+          results.push(`<tool_result name="${c.name}">\n${result}\n</tool_result>`);
+        }
+        h.push({ role: "user", content: results.join("\n") });
+      }
+      return stopped ? "(stopped)" : "(step limit reached)";
+    });
+    return { reply, activity, tray };
+  } finally { currentTurn = prevTurn; agentDepth--; }
+}
+async function askAgent(a) {
+  const target = findAgent(a.agent), me = agentNow();
+  if (!target) return `Error: no agent named "${a.agent}". Agents:\n${listAgents()}`;
+  if (target.id === me.id) return "Error: you cannot ask yourself.";
+  if (agentDepth >= 2) return "Error: agents can only delegate two levels deep.";
+  if (!String(a.message ?? "").trim()) return "Error: message is required";
+  const host = currentTurn;
+  const r = await runAgentTask(target, `[Message from agent ${me.name}]\n${a.message}`);
+  while (r.tray.firstChild) host?.appendChild(r.tray.firstChild);     // files the other agent presented show up in the chat
+  return `${target.name} replied:\n${r.reply}` + (r.activity.length ? `\n\n(${target.name}'s actions)\n` + r.activity.slice(0, 12).map(x => "- " + x).join("\n") : "");
+}
+async function sendFile(a) {
+  const target = findAgent(a.agent);
+  if (!target) return `Error: no agent named "${a.agent}".`;
+  if (target.id === agentNow().id) return "Error: that is you.";
+  const path = String(a.path ?? "").trim(); if (!path) return "Error: path is required";
+  let content; try { content = await readAny(path); } catch (e) { return "Error: " + e.message; }
+  const to = String(a.to_path || path).trim();
+  await withAgent(target, () => writeAny(to, content));
+  return `Copied ${path} into ${target.name}'s workspace as ${to}.`;
+}
+
+/* ---- plugins: tools an agent writes for itself (run in a sandboxed worker) ---- */
+function runPlugin(pl, args) {
+  return new Promise(resolve => {
+    const src = 'self.onmessage = async e => { const logs = []; const console = { log: (...a) => logs.push(a.map(x => typeof x === "string" ? x : JSON.stringify(x)).join(" ")) }; try { const AF = Object.getPrototypeOf(async function(){}).constructor; const fn = new AF("args", "console", e.data.code); const r = await fn(e.data.args, console); postMessage({ ok: true, result: r === undefined ? null : r, logs }); } catch (err) { postMessage({ ok: false, error: String(err), logs }); } };';
+    const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" })), w = new Worker(url);
+    let t; const done = out => { clearTimeout(t); w.terminate(); URL.revokeObjectURL(url); resolve(out); };
+    t = setTimeout(() => done("Error: plugin timed out after 15 seconds"), 15000);
+    w.onmessage = e => { const d = e.data, logs = d.logs?.length ? d.logs.join("\n") + "\n" : ""; done(d.ok ? logs + (d.result === null ? "(done)" : typeof d.result === "string" ? d.result : JSON.stringify(d.result)) : logs + "Error: " + d.error); };
+    w.onerror = e => done("Error: " + (e.message || "plugin failed"));
+    w.postMessage({ code: pl.code, args });
+  });
+}
+async function createPlugin(a) {
+  const agent = agentNow(), name = String(a.name ?? "").trim().toLowerCase();
+  if (!/^[a-z][a-z0-9_]{1,30}$/.test(name)) return "Error: the plugin name must be lowercase letters, digits or underscores, starting with a letter.";
+  if (BUILTIN.has(name)) return "Error: that name belongs to a built-in tool.";
+  const params = String(a.params ?? "").split(/[,\s]+/).filter(Boolean), code = String(a.code ?? "");
+  if (!code.trim()) return "Error: code is required.";
+  const ok = await askApproval(whoTag() + "Approve a new plugin?", ["Runs AI-written JavaScript in a sandboxed worker. It cannot touch this page or your files, but it can use the network."],
+    `${name}(${params.join(", ")})\n${a.description ?? ""}\n\n${code}`);
+  if (!ok) return DENIED;
+  const pl = { name, description: String(a.description ?? "").slice(0, 200), params, code };
+  const i = agent.plugins.findIndex(p => p.name === name); if (i >= 0) agent.plugins[i] = pl; else agent.plugins.push(pl);
+  saveAgents();
+  return `Plugin "${name}" saved. Call it like any other tool: <tool name="${name}"> with params: ${params.join(", ") || "(none)"}.`;
+}
+function deletePlugin(a) {
+  const agent = agentNow(), n = String(a.name ?? "").trim().toLowerCase(), before = agent.plugins.length;
+  agent.plugins = agent.plugins.filter(p => p.name !== n); saveAgents();
+  return agent.plugins.length < before ? `Deleted plugin "${n}".` : `Error: you have no plugin called "${n}".`;
+}
+
+/* ---- what the agent is told about its Studio (PCB editor, video editor, browser) ---- */
+function studioNote(agent) {
+  const t = agent.tools || {}, has = k => t[k] !== false, parts = [];
+  if (has("pcb")) parts.push(`PCB EDITOR (tool: pcb). A real board editor that belongs to you; the user watches it in the Studio panel and can drag parts by hand. Units are millimetres, the origin (0,0) is the board's top-left corner, x grows right and y grows down. Workflow: action=new (board size) -> place each part with a ref (R1, U1...), a type and x,y -> connect pins with nets (pins are written REF.PAD, for example R1.1 or U1.8) -> autoroute or route by hand -> drc -> export. Footprints: resistor, capacitor, led, diode (2 pads, 2 mm apart), dipN (pins numbered down the left side, then up the right), soicN, headerN (one column), sot23, or custom with pads='1:0:0,2:2.54:0'. Keep parts inside the board and at least 2.54 mm apart. The autorouter is a simple single-layer one with no collision avoidance, so always run drc and fix what it reports before saying the board is done. There are no copper pours or Gerber files; export gives svg, json or a netlist, then use present_files.`);
+  if (has("video")) parts.push(`VIDEO EDITOR (tool: video). A timeline editor that belongs to you; the user can preview and scrub it in the Studio panel. Positions are pixels, x,y is the CENTRE of a clip, times are seconds. Workflow: action=new (size, fps, dur, bg) -> add clips (text, rect, ellipse, image) with start and end times and an anim of fade, slide-left, slide-up or zoom -> info to review -> render. Put later clips on top by adding them later; use \\n for line breaks in text. Rendering records in real time, so it takes as long as the video lasts (maximum 20 seconds, 1920x1080, no audio), and the finished WebM appears in the chat with a download button.`);
+  if (has("browser")) parts.push(`BROWSER (tool: browser). Your own personal web browser; the user sees the page you are on in the Studio panel and can also click around in it. ${isBridge() ? "It works through the bridge." : "It needs the bridge, which is not connected right now, so tell the user to switch to Real Linux via bridge.py in Settings if they want you to browse."} Use search to find pages, open to visit a URL, then read the text it returns; links come back numbered, so click with an index. It shows pages as text: no JavaScript runs, and there are no logins, cookies or forms. Prefer it over web_search for anything current, and give the user the URLs you used.`);
+  const missing = [["pcb", "PCB editor"], ["video", "video editor"], ["browser", "browser"]].filter(([k]) => !has(k));
+  if (missing.length) {
+    const mates = agents.filter(a => a.id !== agent.id);
+    parts.push(`You do not have the ${missing.map(m => m[1]).join(", ")}.` + (mates.length ? " If the user needs " + (missing.length > 1 ? "one of those" : "it") + ", check list_agents and ask a teammate who has it." : ""));
+  }
+  if (!parts.length) return "";
+  return "\n\nSTUDIO\nYour Studio is a set of tools only you control (each agent has its own copies and teammates cannot see yours unless you export a file and send_file it). Use them whenever the task calls for them: circuits and boards, videos and animations, or research on the web. Describe what you built in plain words afterwards.\n\n" + parts.join("\n\n");
+}
+
+/* ---- the tool list that is specific to an agent ---- */
+const PCB_PARAMS = ["action", "ref", "type", "value", "x", "y", "rot", "net", "pins", "points", "layer", "width", "w", "h", "pads", "format", "path"];
+const VIDEO_PARAMS = ["action", "id", "type", "start", "end", "x", "y", "w", "h", "text", "size", "color", "fill", "weight", "align", "anim", "opacity", "src", "name", "fps", "dur", "bg"];
+function extraTools(agent) {
+  const P = (keys, req) => ({ type: "object", properties: Object.fromEntries(keys.map(k => [k, { type: "string" }])), required: req || [] });
+  const T = [
+    { name: "create_plugin", description: "Create or replace your own tool. name: lowercase_with_underscores. description. params: comma-separated argument names. code: the body of a JavaScript async function that reads args.<param>, may use fetch and console.log, and returns the result. It runs in a sandbox and the user must approve it. Afterwards call it like any tool.", parameters: P(["name", "description", "params", "code"]) },
+    { name: "delete_plugin", description: "Delete one of your plugins by name.", parameters: P(["name"]) },
+  ];
+  if (agents.length > 1) T.push(
+    { name: "list_agents", description: "List the agents on your team and what each does.", parameters: P([]) },
+    { name: "ask_agent", description: "Give a task to another agent and wait for its answer. agent: its name. message: the full task with all the context it needs (it cannot see this chat). It has its own workspace and tools.", parameters: P(["agent", "message"]) },
+    { name: "send_file", description: "Copy a text file from your workspace into another agent's workspace. agent, path, optional to_path.", parameters: P(["agent", "path", "to_path"]) });
+  if (agent.tools?.pcb !== false) T.push({ name: "pcb", description: "Your own PCB editor (units mm, the user sees it in Studio). action=new(w,h) | place(ref,type,value,x,y,rot) with type resistor|capacitor|led|diode|dipN|soicN|headerN|sot23|custom(pads='1:0:0,2:2.54:0') | move(ref,x,y,rot) | remove(ref) | connect(net,pins='R1.1,U1.3') | route(net,points='x,y;x,y',layer=F|B,width) | autoroute | drc | info | export(format=svg|json|netlist,path) writes a file you can present.", parameters: P(PCB_PARAMS, ["action"]) });
+  if (agent.tools?.video !== false) T.push({ name: "video", description: "Your own video editor. action=new(w,h,fps,dur,bg) | add(type=text|rect|ellipse|image,start,end,x,y,w,h,text,size,color,fill,anim=none|fade|slide-left|slide-up|zoom,opacity,src) returns an id (x,y is the centre in pixels) | edit(id,...) | remove(id) | info | render(name) records a .webm in real time (max 20 s) and shows it to the user.", parameters: P(VIDEO_PARAMS, ["action"]) });
+  if (agent.tools?.browser !== false) T.push({ name: "browser", description: "Your own personal web browser (needs the bridge). action=open(url) | search(query) | read | links | click(index) opens link number index | back | forward. Pages come back as text with numbered links.", parameters: P(["action", "url", "query", "index"], ["action"]) });
+  for (const pl of agent.plugins || []) T.push({ name: pl.name, description: "[your plugin] " + (pl.description || ""), parameters: P(pl.params) });
+  return T;
+}
+
+/* ================= studio: each agent's own PCB editor, video editor and browser ================= */
+const newPcb = (w = 50, h = 40) => ({ w, h, parts: [], nets: {}, tracks: [] });
+const newVideo = (w = 1280, h = 720, fps = 30, dur = 5, bg = "#111111") => ({ w, h, fps, dur, bg, clips: [], seq: 0 });
+let studio = {}, studioRT = {}, studioTab = "pcb", studioAgentId = null;
+const getStudio = agent => (studio[agent.id] ||= { pcb: newPcb(), video: newVideo(), browser: { url: "", title: "", text: "", links: [], hist: [], idx: -1 } });
+const getRT = agent => (studioRT[agent.id] ||= { html: "", imgs: {}, last: null });
+const stAgent = () => agentById(studioAgentId || leadId);
+function studioForSave() {
+  const out = {};
+  for (const [id, s] of Object.entries(studio)) out[id] = { pcb: s.pcb, video: s.video, browser: { ...s.browser, text: String(s.browser.text || "").slice(0, 20000) } };
+  return out;
+}
+function studioChanged(tab) {
+  if (tab) studioTab = tab;
+  if ($("studio").classList.contains("open")) { studioAgentId = agentNow().id; $("stAgent").value = studioAgentId; renderStudio(); }
+  else $("studioBtn").dataset.dot = "1";
+}
+function renderStudio() {
+  document.querySelectorAll("#studio .tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === studioTab));
+  for (const t of ["pcb", "video", "browser"]) $("pane-" + t).hidden = t !== studioTab;
+  if (!$("studio").classList.contains("open")) return;
+  if (studioTab === "pcb") renderPcb(); else if (studioTab === "video") renderVideoPane(); else renderBrowserPane();
+}
+$("studioBtn").onclick = () => { $("studio").classList.add("open"); $("studioBtn").dataset.dot = ""; studioAgentId = leadId; $("stAgent").value = leadId; renderStudio(); };
+$("stClose").onclick = () => $("studio").classList.remove("open");
+$("stAgent").onchange = () => { studioAgentId = $("stAgent").value; renderStudio(); };
+document.querySelectorAll("#studio .tabs button").forEach(b => b.onclick = () => { studioTab = b.dataset.tab; renderStudio(); });
+const dlBlob = (name, data, type) => { const u = URL.createObjectURL(new Blob([data], { type: type || "text/plain" })), a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+const num = (v, d) => (v === undefined || v === null || v === "" || isNaN(+v)) ? d : +v;
+
+/* ---------------- PCB editor ---------------- */
+function footprint(type, pads) {
+  type = String(type || "").toLowerCase(); let m;
+  if (type === "custom") { const out = String(pads || "").split(",").map(x => x.trim()).filter(Boolean).map(x => { const [n, px, py] = x.split(":"); return { n: String(n), x: +px || 0, y: +py || 0, w: 1.6, h: 1.6, round: true }; }); return out.length ? out : null; }
+  if (/^(resistor|r|capacitor|c|led|diode|d|inductor|l)$/.test(type)) return [{ n: "1", x: -1, y: 0, w: 1.2, h: 1.4 }, { n: "2", x: 1, y: 0, w: 1.2, h: 1.4 }];
+  if ((m = type.match(/^dip(\d+)$/)) && +m[1] >= 4 && +m[1] % 2 === 0) { const half = +m[1] / 2, out = []; for (let i = 0; i < half; i++) out.push({ n: String(i + 1), x: -3.81, y: (i - (half - 1) / 2) * 2.54, w: 1.6, h: 1.6, round: true }); for (let i = 0; i < half; i++) out.push({ n: String(half + i + 1), x: 3.81, y: ((half - 1 - i) - (half - 1) / 2) * 2.54, w: 1.6, h: 1.6, round: true }); return out; }
+  if ((m = type.match(/^soic(\d+)$/)) && +m[1] >= 4 && +m[1] % 2 === 0) { const half = +m[1] / 2, out = []; for (let i = 0; i < half; i++) out.push({ n: String(i + 1), x: -2.7, y: (i - (half - 1) / 2) * 1.27, w: 1.6, h: 0.6 }); for (let i = 0; i < half; i++) out.push({ n: String(half + i + 1), x: 2.7, y: ((half - 1 - i) - (half - 1) / 2) * 1.27, w: 1.6, h: 0.6 }); return out; }
+  if ((m = type.match(/^header(\d+)$/)) && +m[1] >= 1) { const n = +m[1], out = []; for (let i = 0; i < n; i++) out.push({ n: String(i + 1), x: 0, y: (i - (n - 1) / 2) * 2.54, w: 1.7, h: 1.7, round: true }); return out; }
+  if (type === "sot23") return [{ n: "1", x: -0.95, y: 1.1, w: 0.8, h: 1 }, { n: "2", x: 0.95, y: 1.1, w: 0.8, h: 1 }, { n: "3", x: 0, y: -1.1, w: 0.8, h: 1 }];
+  return null;
+}
+function padsOf(p) {
+  const fp = footprint(p.type, p.pads) || [], deg = (((p.rot || 0) % 360) + 360) % 360, r = deg * Math.PI / 180, c = Math.round(Math.cos(r)), sn = Math.round(Math.sin(r)), swap = deg % 180 === 90;
+  return fp.map(q => ({ ...q, ref: p.ref, id: p.ref + "." + q.n, x: p.x + q.x * c - q.y * sn, y: p.y + q.x * sn + q.y * c, w: swap ? q.h : q.w, h: swap ? q.w : q.h }));
+}
+const partOf = (b, ref) => b.parts.find(p => p.ref === ref);
+const padPos = (b, id) => { const [ref] = id.split("."); const p = partOf(b, ref); return p ? padsOf(p).find(q => q.id === id) : null; };
+function pcbAutoroute(b) {
+  let n = 0;
+  for (const [net, pins] of Object.entries(b.nets)) {
+    if (b.tracks.some(t => t.net === net)) continue;
+    const pts = pins.map(id => padPos(b, id)).filter(Boolean); if (pts.length < 2) continue;
+    let cur = pts[0]; const left = pts.slice(1);
+    while (left.length) {
+      left.sort((p, q) => Math.hypot(p.x - cur.x, p.y - cur.y) - Math.hypot(q.x - cur.x, q.y - cur.y));
+      const nx = left.shift();
+      b.tracks.push({ net, layer: "F", w: 0.25, pts: (cur.x === nx.x || cur.y === nx.y) ? [[cur.x, cur.y], [nx.x, nx.y]] : [[cur.x, cur.y], [nx.x, cur.y], [nx.x, nx.y]] });
+      cur = nx; n++;
+    }
+  }
+  return n;
+}
+function pcbDrc(b) {
+  const issues = [], all = b.parts.flatMap(padsOf);
+  for (const q of all) if (q.x - q.w / 2 < 0 || q.y - q.h / 2 < 0 || q.x + q.w / 2 > b.w || q.y + q.h / 2 > b.h) issues.push(`${q.id} is outside the board`);
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const p = all[i], q = all[j]; if (p.ref === q.ref) continue;
+    const dx = Math.abs(p.x - q.x) - (p.w + q.w) / 2, dy = Math.abs(p.y - q.y) - (p.h + q.h) / 2, gap = (dx > 0 && dy > 0) ? Math.hypot(dx, dy) : Math.max(dx, dy);
+    if (gap < 0.2) issues.push(`${p.id} and ${q.id} are ${gap < 0 ? "overlapping" : "closer than 0.2 mm"}`);
+  }
+  for (const [net, pins] of Object.entries(b.nets)) {
+    if (pins.length < 2) continue;
+    const par = new Map(), find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; }, add = x => { if (!par.has(x)) par.set(x, x); }, uni = (x, y) => { add(x); add(y); par.set(find(x), find(y)); };
+    const pads = pins.map(id => padPos(b, id)).filter(Boolean);
+    for (const p of pads) add(p.id);
+    for (const [ti, t] of b.tracks.filter(t => t.net === net).entries()) {
+      t.pts.forEach((pt, k) => { const key = `t${ti}.${k}`; add(key); if (k) uni(key, `t${ti}.${k - 1}`); for (const p of pads) if (Math.abs(pt[0] - p.x) <= p.w / 2 + 0.05 && Math.abs(pt[1] - p.y) <= p.h / 2 + 0.05) uni(key, p.id); });
+    }
+    if (new Set(pads.map(p => find(p.id))).size > 1) issues.push(`Net ${net} is not fully routed`);
+    if (pads.length < pins.length) issues.push(`Net ${net} refers to a pin that does not exist`);
+  }
+  return issues;
+}
+function pcbSvg(b) {
+  const m = 3, F = n => Math.round(n * 1000) / 1000;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-m} ${-m} ${b.w + 2 * m} ${b.h + 2 * m}" font-family="monospace"><rect x="0" y="0" width="${b.w}" height="${b.h}" fill="#0b5d3b" stroke="#c9b458" stroke-width=".3"/>`;
+  for (const t of b.tracks) s += `<polyline points="${t.pts.map(p => F(p[0]) + "," + F(p[1])).join(" ")}" fill="none" stroke="${t.layer === "B" ? "#4f86f7" : "#e05252"}" stroke-width="${t.w || 0.25}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
+  for (const [net, pins] of Object.entries(b.nets)) {
+    if (b.tracks.some(t => t.net === net)) continue;
+    const pts = pins.map(id => padPos(b, id)).filter(Boolean);
+    for (let i = 1; i < pts.length; i++) s += `<line x1="${F(pts[i - 1].x)}" y1="${F(pts[i - 1].y)}" x2="${F(pts[i].x)}" y2="${F(pts[i].y)}" stroke="#f5f5f5" stroke-width=".12" stroke-dasharray=".5 .4" opacity=".7"/>`;
+  }
+  for (const p of b.parts) {
+    const pads = padsOf(p); let top = p.y;
+    const x0 = Math.min(...pads.map(q => q.x - q.w / 2)) - 0.6, x1 = Math.max(...pads.map(q => q.x + q.w / 2)) + 0.6, y0 = Math.min(...pads.map(q => q.y - q.h / 2)) - 0.6, y1 = Math.max(...pads.map(q => q.y + q.h / 2)) + 0.6;
+    s += `<g class="part" data-ref="${esc(p.ref)}"><rect x="${F(x0)}" y="${F(y0)}" width="${F(x1 - x0)}" height="${F(y1 - y0)}" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".35" stroke-width=".1"/>`;
+    for (const q of pads) { top = Math.min(top, q.y - q.h / 2); s += q.round ? `<circle cx="${F(q.x)}" cy="${F(q.y)}" r="${F(q.w / 2)}" fill="#d9b44a"/>` : `<rect x="${F(q.x - q.w / 2)}" y="${F(q.y - q.h / 2)}" width="${F(q.w)}" height="${F(q.h)}" fill="#d9b44a"/>`; }
+    s += `<text x="${F(p.x)}" y="${F(top - 0.6)}" font-size="1.5" fill="#fff" text-anchor="middle">${esc(p.ref)}${p.value ? " " + esc(p.value) : ""}</text></g>`;
+  }
+  return s + "</svg>";
+}
+function pcbSummary(b) {
+  return `Board ${b.w} x ${b.h} mm, ${b.parts.length} part(s), ${Object.keys(b.nets).length} net(s), ${b.tracks.length} track segment(s).\n` +
+    b.parts.map(p => `${p.ref} ${p.type}${p.value ? " " + p.value : ""} at (${p.x}, ${p.y}) rot ${p.rot || 0}`).join("\n") +
+    (Object.keys(b.nets).length ? "\n" + Object.entries(b.nets).map(([n, pins]) => `NET ${n}: ${pins.join(" ")}`).join("\n") : "");
+}
+async function pcbAction(a) {
+  const me = agentNow(); if (me.tools?.pcb === false) return "Error: you do not have the PCB editor.";
+  const st = getStudio(me); let b = st.pcb; const act = String(a.action || "info").toLowerCase();
+  switch (act) {
+    case "new": st.pcb = b = newPcb(num(a.w, 50), num(a.h, 40)); studioChanged("pcb"); return `New ${b.w} x ${b.h} mm board.`;
+    case "place": {
+      if (!a.ref) return "Error: ref is required";
+      if (!footprint(a.type, a.pads)) return `Error: unknown type "${a.type}". Use resistor, capacitor, led, diode, dipN, soicN, headerN, sot23, or custom with pads.`;
+      b.parts = b.parts.filter(p => p.ref !== a.ref);
+      const part = { ref: String(a.ref), type: String(a.type).toLowerCase(), value: a.value || "", x: num(a.x, b.w / 2), y: num(a.y, b.h / 2), rot: num(a.rot, 0), pads: a.pads };
+      b.parts.push(part); studioChanged("pcb");
+      return `Placed ${part.ref} at (${part.x}, ${part.y}). Pads: ${padsOf(part).map(q => q.n).join(", ")}`;
+    }
+    case "move": { const p = partOf(b, a.ref); if (!p) return `Error: no part ${a.ref}`; p.x = num(a.x, p.x); p.y = num(a.y, p.y); p.rot = num(a.rot, p.rot); studioChanged("pcb"); return `Moved ${p.ref} to (${p.x}, ${p.y}).`; }
+    case "remove": { b.parts = b.parts.filter(p => p.ref !== a.ref); for (const n of Object.keys(b.nets)) b.nets[n] = b.nets[n].filter(id => !id.startsWith(a.ref + ".")); studioChanged("pcb"); return `Removed ${a.ref}.`; }
+    case "connect": {
+      if (!a.net) return "Error: net is required";
+      const pins = String(a.pins || "").split(/[,\s]+/).filter(Boolean), bad = pins.filter(id => !padPos(b, id));
+      if (bad.length) return `Error: unknown pin(s) ${bad.join(", ")}. Place the parts first; pins look like R1.1.`;
+      const set = new Set([...(b.nets[a.net] || []), ...pins]); b.nets[a.net] = [...set]; studioChanged("pcb");
+      return `Net ${a.net}: ${b.nets[a.net].join(" ")}`;
+    }
+    case "route": {
+      const pts = String(a.points || "").split(";").map(x => x.split(",").map(Number)).filter(p => p.length === 2 && p.every(isFinite));
+      if (!a.net || pts.length < 2) return "Error: net and at least two points (points='x,y;x,y') are required";
+      b.tracks.push({ net: String(a.net), layer: String(a.layer || "F").toUpperCase() === "B" ? "B" : "F", w: num(a.width, 0.25), pts }); studioChanged("pcb");
+      return `Routed ${a.net} with ${pts.length} points.`;
+    }
+    case "autoroute": { const n = pcbAutoroute(b); studioChanged("pcb"); return `Autorouted ${n} segment(s) with a simple one-layer router. Run drc to check the result.`; }
+    case "drc": { const i = pcbDrc(b); return i.length ? `${i.length} issue(s):\n- ` + i.join("\n- ") : "DRC passed: no issues found."; }
+    case "info": return pcbSummary(b);
+    case "export": {
+      const f = String(a.format || "svg").toLowerCase(), path = a.path || (f === "json" ? "board.pcb.json" : f === "netlist" ? "board.net" : "board.svg");
+      const body = f === "json" ? JSON.stringify(b, null, 1) : f === "netlist" ? pcbSummary(b) : pcbSvg(b);
+      await writeAny(path, body); currentTurn?.created?.add(fkey(path)); return `Wrote ${path}. Use present_files to show it to the user.`;
+    }
+    default: return `Error: unknown pcb action "${a.action}".`;
+  }
+}
+function renderPcb() {
+  const b = getStudio(stAgent()).pcb; $("pcbView").innerHTML = pcbSvg(b);
+  if (!$("pcbInfo").dataset.keep) $("pcbInfo").textContent = pcbSummary(b);
+}
+let pcbDrag = null;
+const svgPoint = (svg, e) => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+$("pcbView").addEventListener("pointerdown", e => {
+  const g = e.target.closest?.("[data-ref]"), svg = $("pcbView").querySelector("svg"); if (!g || !svg) return;
+  const part = partOf(getStudio(stAgent()).pcb, g.getAttribute("data-ref")); if (!part) return;
+  const pt = svgPoint(svg, e); pcbDrag = { part, dx: part.x - pt.x, dy: part.y - pt.y }; e.preventDefault();
+});
+$("pcbView").addEventListener("pointermove", e => {
+  if (!pcbDrag) return; const svg = $("pcbView").querySelector("svg"), pt = svgPoint(svg, e);
+  pcbDrag.part.x = Math.round((pt.x + pcbDrag.dx) * 2) / 2; pcbDrag.part.y = Math.round((pt.y + pcbDrag.dy) * 2) / 2; renderPcb();
+});
+window.addEventListener("pointerup", () => { if (pcbDrag) { pcbDrag = null; persist(); } });
+$("pcbDrc").onclick = () => { const i = pcbDrc(getStudio(stAgent()).pcb); $("pcbInfo").dataset.keep = "1"; $("pcbInfo").textContent = i.length ? "DRC: " + i.length + " issue(s)\n- " + i.join("\n- ") : "DRC passed: no issues found."; };
+$("pcbSvg").onclick = () => dlBlob("board.svg", pcbSvg(getStudio(stAgent()).pcb), "image/svg+xml");
+$("pcbJson").onclick = () => dlBlob("board.pcb.json", JSON.stringify(getStudio(stAgent()).pcb, null, 1), "application/json");
+$("pcbView").addEventListener("pointerdown", () => { delete $("pcbInfo").dataset.keep; });
+
+/* ---------------- video editor ---------------- */
+const ease = t => 1 - Math.pow(1 - t, 3);
+function drawFrame(ctx, v, t, imgs) {
+  ctx.globalAlpha = 1; ctx.fillStyle = v.bg; ctx.fillRect(0, 0, v.w, v.h);
+  for (const c of v.clips) {
+    if (t < c.start || t >= c.end) continue;
+    const local = t - c.start, left = c.end - t, f = 0.4, inP = Math.min(1, local / f), outP = Math.min(1, left / f);
+    let alpha = c.opacity ?? 1, dx = 0, dy = 0, sc = 1;
+    if (c.anim === "fade") alpha *= Math.min(inP, outP);
+    else if (c.anim === "slide-left") { dx = (1 - ease(inP)) * -v.w * 0.3; alpha *= inP; }
+    else if (c.anim === "slide-up") { dy = (1 - ease(inP)) * v.h * 0.15; alpha *= inP; }
+    else if (c.anim === "zoom") { sc = 0.6 + 0.4 * ease(inP); alpha *= inP; }
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha)); ctx.translate(c.x + dx, c.y + dy); ctx.scale(sc, sc);
+    if (c.type === "text") {
+      ctx.fillStyle = c.color; ctx.font = `${c.weight || "600"} ${c.size}px system-ui, sans-serif`; ctx.textAlign = c.align || "center"; ctx.textBaseline = "middle";
+      const lines = String(c.text ?? "").split("\n"); lines.forEach((ln, i) => ctx.fillText(ln, 0, (i - (lines.length - 1) / 2) * c.size * 1.2));
+    } else if (c.type === "rect") { ctx.fillStyle = c.fill; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); }
+    else if (c.type === "ellipse") { ctx.fillStyle = c.fill; ctx.beginPath(); ctx.ellipse(0, 0, c.w / 2, c.h / 2, 0, 0, Math.PI * 2); ctx.fill(); }
+    else if (c.type === "image") { const im = imgs[c.id]; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, -c.w / 2, -c.h / 2, c.w, c.h); }
+    ctx.restore();
+  }
+}
+function loadImages(v, cache) {
+  return Promise.all(v.clips.filter(c => c.type === "image" && c.src).map(c => new Promise(res => {
+    if (cache[c.id]?.src === c.src) return res();
+    const im = new Image(); im.crossOrigin = "anonymous"; im.onload = im.onerror = () => res(); im.src = c.src; cache[c.id] = im; setTimeout(res, 4000);
+  }))).then(() => cache);
+}
+async function renderVideo(v, cache) {
+  if (typeof MediaRecorder === "undefined") throw new Error("This browser cannot record video.");
+  const cv = document.createElement("canvas"); cv.width = v.w; cv.height = v.h; const ctx = cv.getContext("2d");
+  await loadImages(v, cache);
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => MediaRecorder.isTypeSupported(m));
+  if (!mime) throw new Error("This browser cannot record WebM video.");
+  const rec = new MediaRecorder(cv.captureStream(v.fps), { mimeType: mime, videoBitsPerSecond: 4e6 }), chunks = [];
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r => { rec.onstop = r; });
+  drawFrame(ctx, v, 0, cache); rec.start(250);
+  const t0 = performance.now();
+  await new Promise(res => { const tick = () => { const t = (performance.now() - t0) / 1000; drawFrame(ctx, v, Math.min(t, v.dur - 0.001), cache); if (t >= v.dur) res(); else setTimeout(tick, 1000 / v.fps); }; tick(); });
+  rec.stop(); await stopped;
+  return new Blob(chunks, { type: "video/webm" });
+}
+function videoCard(turn, name, blob) {
+  const url = URL.createObjectURL(blob), card = document.createElement("div"); card.className = "pcard vcard";
+  const head = document.createElement("div"); head.className = "ph";
+  const n = document.createElement("span"); n.className = "pn"; n.textContent = name;
+  const z = document.createElement("span"); z.className = "pz"; z.textContent = (blob.size / 1024).toFixed(0) + " KB";
+  const dl = document.createElement("button"); dl.className = "primary"; dl.textContent = "Download";
+  dl.onclick = () => { const a = document.createElement("a"); a.href = url; a.download = name; a.click(); };
+  head.append(n, z, dl); const vid = document.createElement("video"); vid.controls = true; vid.src = url; card.append(head, vid);
+  (turn || $("col")).appendChild(card); scrollDown(); return url;
+}
+async function videoAction(a) {
+  const me = agentNow(); if (me.tools?.video === false) return "Error: you do not have the video editor.";
+  const st = getStudio(me), rt = getRT(me); let v = st.video; const act = String(a.action || "info").toLowerCase();
+  const TEXT = ["text", "color", "fill", "weight", "align", "anim", "src"], NUMS = ["start", "end", "x", "y", "w", "h", "size", "opacity"];
+  const setProps = (c) => { for (const k of TEXT) if (a[k] !== undefined) c[k] = String(a[k]); for (const k of NUMS) if (a[k] !== undefined && !isNaN(+a[k])) c[k] = +a[k]; };
+  switch (act) {
+    case "new": st.video = v = newVideo(Math.min(1920, num(a.w, 1280)), Math.min(1080, num(a.h, 720)), Math.min(30, num(a.fps, 30)), Math.min(20, num(a.dur, 5)), a.bg || "#111111"); studioChanged("video"); return `New ${v.w}x${v.h} project, ${v.dur}s at ${v.fps} fps.`;
+    case "add": {
+      const type = String(a.type || "text").toLowerCase();
+      if (!["text", "rect", "ellipse", "image"].includes(type)) return "Error: type must be text, rect, ellipse or image.";
+      const c = { id: "c" + (++v.seq), type, start: 0, end: v.dur, x: v.w / 2, y: v.h / 2, w: 300, h: 200, text: "", size: 64, color: "#ffffff", fill: "#4f86f7", weight: "600", align: "center", anim: "none", opacity: 1, src: "" };
+      setProps(c); if (a.text !== undefined) c.text = String(a.text); c.end = Math.min(c.end, v.dur); studioChanged("video"); v.clips.push(c);
+      return `Added ${type} clip ${c.id} from ${c.start}s to ${c.end}s.`;
+    }
+    case "edit": { const c = v.clips.find(x => x.id === a.id); if (!c) return `Error: no clip ${a.id}`; setProps(c); if (a.text !== undefined) c.text = String(a.text); studioChanged("video"); return `Updated ${c.id}.`; }
+    case "remove": v.clips = v.clips.filter(x => x.id !== a.id); studioChanged("video"); return `Removed ${a.id}.`;
+    case "info": return `${v.w}x${v.h}, ${v.dur}s at ${v.fps} fps, background ${v.bg}\n` + (v.clips.map(c => `${c.id} ${c.type} ${c.start}-${c.end}s at (${c.x}, ${c.y})${c.text ? ' "' + c.text.slice(0, 40) + '"' : ""} anim=${c.anim}`).join("\n") || "(no clips)");
+    case "render": {
+      if (!v.clips.length) return "Error: add at least one clip first.";
+      studioChanged("video"); $("status").textContent = `Rendering ${v.dur}s of video…`;
+      const blob = await renderVideo(v, rt.imgs), name = (String(a.name || "video").replace(/[^\w.-]/g, "_").replace(/\.webm$/, "")) + ".webm";
+      videoCard(currentTurn, name, blob);
+      let saved = "";
+      if (isBridge()) { const buf = new Uint8Array(await blob.arrayBuffer()); await bridge("/write", { path: name, b64: toB64(buf) }); saved = ` and saved it to your workspace as ${name}`; }
+      return `Rendered ${name} (${(blob.size / 1024).toFixed(0)} KB, ${v.dur}s)${saved}. The user can watch and download it in the chat.`;
+    }
+    default: return `Error: unknown video action "${a.action}".`;
+  }
+}
+let vidPlaying = false;
+function renderVideoPane() {
+  const ag = stAgent(), v = getStudio(ag).video, cv = $("vidCanvas");
+  cv.width = Math.min(v.w, 960); cv.height = Math.round(cv.width * v.h / v.w); $("vidTime").max = v.dur;
+  if (+$("vidTime").value > v.dur) $("vidTime").value = 0;
+  loadImages(v, getRT(ag).imgs).then(drawPreview); drawPreview();
+  const box = $("vidClips"); box.textContent = "";
+  if (!v.clips.length) box.innerHTML = '<div class="hint">No clips yet. Ask the agent to add some, or let it build a video for you.</div>';
+  for (const c of v.clips) {
+    const row = document.createElement("div"); row.className = "clipRow";
+    const t = document.createElement("span"); t.textContent = c.type;
+    const label = document.createElement("input"); label.value = c.type === "text" ? c.text : c.id; label.disabled = c.type !== "text"; label.oninput = () => { c.text = label.value; drawPreview(); };
+    const s = document.createElement("input"); s.type = "number"; s.step = "0.1"; s.value = c.start; s.oninput = () => { c.start = +s.value; drawPreview(); };
+    const e = document.createElement("input"); e.type = "number"; e.step = "0.1"; e.value = c.end; e.oninput = () => { c.end = +e.value; drawPreview(); };
+    const x = document.createElement("button"); x.textContent = "\u00d7"; x.onclick = () => { v.clips = v.clips.filter(q => q !== c); persist(); renderVideoPane(); };
+    row.append(t, label, s, e, x); box.appendChild(row);
+  }
+}
+function drawPreview() {
+  const ag = stAgent(), v = getStudio(ag).video, cv = $("vidCanvas"), ctx = cv.getContext("2d"), k = cv.width / v.w;
+  ctx.save(); ctx.scale(k, k); drawFrame(ctx, v, +$("vidTime").value, getRT(ag).imgs); ctx.restore(); $("vidT").textContent = (+$("vidTime").value).toFixed(1) + "s";
+}
+$("vidTime").oninput = drawPreview;
+$("vidPlay").onclick = () => {
+  const v = getStudio(stAgent()).video; vidPlaying = !vidPlaying; $("vidPlay").textContent = vidPlaying ? "Pause" : "Play";
+  if (!vidPlaying) return; let last = performance.now(); if (+$("vidTime").value >= v.dur - 0.05) $("vidTime").value = 0;
+  const step = now => { if (!vidPlaying) return; const t = +$("vidTime").value + (now - last) / 1000; last = now; if (t >= v.dur) { vidPlaying = false; $("vidPlay").textContent = "Play"; $("vidTime").value = v.dur; drawPreview(); return; } $("vidTime").value = t; drawPreview(); requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+};
+$("vidRender").onclick = async () => {
+  const ag = stAgent(), v = getStudio(ag).video; if (!v.clips.length) return;
+  $("vidRender").disabled = true; $("vidRender").textContent = "Rendering…";
+  try { const blob = await renderVideo(v, getRT(ag).imgs), out = $("vidOut"); out.textContent = ""; const holder = document.createElement("div"); out.appendChild(holder); videoCard(holder, "video.webm", blob); }
+  catch (e) { $("vidOut").textContent = "Error: " + e.message; }
+  $("vidRender").disabled = false; $("vidRender").textContent = "Render video";
+};
+
+/* ---------------- personal browser ---------------- */
+function docText(node) {
+  const out = []; const BLOCK = /^(P|DIV|LI|TR|H[1-6]|SECTION|ARTICLE|UL|OL|TABLE|BR|HR|PRE|BLOCKQUOTE|HEADER|FOOTER|NAV)$/;
+  (function walk(n) {
+    if (n.nodeType === 3) { const t = n.nodeValue.replace(/\s+/g, " "); if (t.trim()) out.push(t); return; }
+    if (n.nodeType !== 1 || /^(SCRIPT|STYLE|NOSCRIPT|SVG|HEAD)$/.test(n.tagName)) return;
+    if (/^H[1-6]$/.test(n.tagName)) out.push("\n# ");
+    for (const ch of n.childNodes) walk(ch);
+    if (BLOCK.test(n.tagName)) out.push("\n"); else if (n.tagName === "A" || n.tagName === "BUTTON") out.push(" ");
+  })(node);
+  return out.join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function parsePage(res) {
+  const doc = new DOMParser().parseFromString(res.text || "", "text/html"), base = res.url;
+  const abs = h => { try { return new URL(h, base).href; } catch { return null; } };
+  const links = [], seen = new Set();
+  doc.querySelectorAll("a[href]").forEach(a => { const href = abs(a.getAttribute("href")), text = (a.textContent || "").replace(/\s+/g, " ").trim(); if (!href || !/^https?:/.test(href) || !text || seen.has(href)) return; seen.add(href); links.push({ text: text.slice(0, 90), href }); });
+  const title = (doc.title || "").trim() || base, text = docText(doc.body || doc.documentElement).slice(0, 20000);
+  // a safe copy to show: no scripts, frames, forms handlers or inline events
+  doc.querySelectorAll("script,iframe,object,embed,meta,base,noscript").forEach(n => n.remove());
+  doc.querySelectorAll("*").forEach(n => { for (const at of [...n.attributes]) { if (/^on/i.test(at.name)) n.removeAttribute(at.name); else if (/^(href|src|action)$/i.test(at.name)) { const u = abs(at.value); if (u && /^https?:/.test(u)) n.setAttribute(at.name, u); else if (at.name !== "href") n.removeAttribute(at.name); } } });
+  const styles = [...doc.querySelectorAll("style,link[rel=stylesheet]")].map(n => n.outerHTML).join("");
+  return { title, text, links: links.slice(0, 80), html: styles + (doc.body ? doc.body.innerHTML : "") };
+}
+async function bfetch(url) {
+  if (isBridge()) return bridge("/fetch", { url });
+  try { const r = await fetch(url); return { status: r.status, url: r.url, content_type: r.headers.get("content-type") || "", text: await r.text() }; }
+  catch (e) { throw new Error("The browser needs the bridge (Settings > Real Linux via bridge.py). Direct requests are blocked by web security. " + e.message); }
+}
+function brOut(b) {
+  return `${b.title}\n${b.url}\n\n${b.text.slice(0, 5000)}${b.text.length > 5000 ? "\n…(use read for more is not available; open a link instead)" : ""}\n\nLinks:\n` +
+    b.links.slice(0, 30).map((l, i) => `[${i + 1}] ${l.text} -> ${l.href}`).join("\n");
+}
+async function browserGo(agent, url, isSearch) {
+  const b = getStudio(agent).browser, rt = getRT(agent);
+  let page;
+  if (isSearch) {
+    const res = await bfetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(url)), doc = new DOMParser().parseFromString(res.text || "", "text/html");
+    const items = [...doc.querySelectorAll(".result")].map(r => {
+      const a = r.querySelector("a.result__a"); if (!a) return null; let href = a.getAttribute("href") || ""; const m = href.match(/[?&]uddg=([^&]+)/);
+      if (m) href = decodeURIComponent(m[1]); else if (href.startsWith("//")) href = "https:" + href;
+      return { text: a.textContent.trim(), href, snippet: (r.querySelector(".result__snippet")?.textContent || "").trim() };
+    }).filter(Boolean).slice(0, 10);
+    if (!items.length) throw new Error("No search results came back (the search engine may have blocked the request).");
+    const html = `<h2>Search: ${esc(url)}</h2>` + items.map(i => `<p><a href="${esc(i.href)}">${esc(i.text)}</a><br><small>${esc(i.href)}</small><br>${esc(i.snippet)}</p>`).join("");
+    page = { title: "Search: " + url, text: items.map((i, n) => `${n + 1}. ${i.text}\n   ${i.snippet}`).join("\n"), links: items.map(i => ({ text: i.text, href: i.href })), html }; page.url = "search: " + url;
+  } else {
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    const res = await bfetch(url); if (!res.text && res.content_type) throw new Error(`That URL is not a web page (${res.content_type}).`);
+    page = parsePage(res); page.url = res.url;
+  }
+  b.hist = b.hist.slice(0, b.idx + 1); b.hist.push(page.url); b.idx = b.hist.length - 1;
+  Object.assign(b, { url: page.url, title: page.title, text: page.text, links: page.links }); rt.html = page.html; rt.pages = rt.pages || {}; rt.pages[page.url] = page;
+  studioChanged("browser"); return b;
+}
+async function browserAction(a) {
+  const me = agentNow(); if (me.tools?.browser === false) return "Error: you do not have the browser.";
+  const b = getStudio(me).browser, act = String(a.action || "read").toLowerCase();
+  try {
+    if (act === "open") { if (!a.url) return "Error: url is required"; await browserGo(me, String(a.url).trim()); return brOut(b); }
+    if (act === "search") { if (!a.query) return "Error: query is required"; await browserGo(me, String(a.query).trim(), true); return brOut(b); }
+    if (act === "read") return b.url ? brOut(b) : "The browser has no page open yet. Use open or search.";
+    if (act === "links") return b.links.length ? b.links.map((l, i) => `[${i + 1}] ${l.text} -> ${l.href}`).join("\n") : "(no links on this page)";
+    if (act === "click") { const l = b.links[num(a.index, 0) - 1]; if (!l) return "Error: no link with that index. Use links to see them."; await browserGo(me, l.href); return brOut(b); }
+    if (act === "back" || act === "forward") {
+      const i = b.idx + (act === "back" ? -1 : 1); if (i < 0 || i >= b.hist.length) return `Error: nothing to go ${act} to.`;
+      const u = b.hist[i], pg = getRT(me).pages?.[u]; b.idx = i;
+      if (pg) { Object.assign(b, { url: pg.url, title: pg.title, text: pg.text, links: pg.links }); getRT(me).html = pg.html; studioChanged("browser"); }
+      else { const keep = b.hist.slice(); await browserGo(me, u); b.hist = keep; b.idx = i; }
+      return brOut(b);
+    }
+    return `Error: unknown browser action "${a.action}".`;
+  } catch (e) { return "Error: " + e.message; }
+}
+function renderBrowserPane() {
+  const ag = stAgent(), b = getStudio(ag).browser, rt = getRT(ag), host = $("brHost");
+  $("brUrl").value = b.url || "";
+  if (!host.shadowRoot) host.attachShadow({ mode: "open" });
+  const root = host.shadowRoot;
+  const base = "<style>:host{display:block}.pg{background:#fff;color:#111;font:15px/1.5 system-ui,sans-serif;padding:12px;overflow:auto}img,video{max-width:100%;height:auto}a{color:#1a5fb4}</style>";
+  if (rt.html) root.innerHTML = base + '<div class="pg">' + rt.html + "</div>";
+  else if (b.text) root.innerHTML = base + '<div class="pg"><h3>' + esc(b.title) + '</h3><pre style="white-space:pre-wrap">' + esc(b.text) + "</pre></div>";
+  else root.innerHTML = base + '<div class="pg" style="color:#666">This agent has not opened a page yet.</div>';
+  if (!root._wired) { root._wired = true; root.addEventListener("click", e => { const a = e.target.closest?.("a[href]"); if (a) { e.preventDefault(); userGo(a.href); } }); root.addEventListener("submit", e => e.preventDefault()); }
+}
+async function userGo(input) {
+  const ag = stAgent(); input = String(input).trim(); if (!input) return;
+  $("brGo").disabled = true;
+  try { const looksUrl = /^https?:\/\//i.test(input) || /^[\w-]+(\.[\w-]+)+(\/|$)/.test(input); await browserGo(ag, input, !looksUrl); persist(); }
+  catch (e) { getRT(ag).html = '<p style="color:#b00">' + esc(e.message) + "</p>"; renderBrowserPane(); }
+  $("brGo").disabled = false;
+}
+$("brGo").onclick = () => userGo($("brUrl").value);
+$("brUrl").addEventListener("keydown", e => { if (e.key === "Enter") userGo($("brUrl").value); });
+for (const [id, d] of [["brBack", -1], ["brFwd", 1]]) $(id).onclick = async () => {
+  const ag = stAgent(), b = getStudio(ag).browser, i = b.idx + d; if (i < 0 || i >= b.hist.length) return;
+  const keep = b.hist.slice(), pg = getRT(ag).pages?.[keep[i]];
+  if (pg) { Object.assign(b, { url: pg.url, title: pg.title, text: pg.text, links: pg.links, idx: i }); getRT(ag).html = pg.html; renderBrowserPane(); }
+  else { try { await browserGo(ag, keep[i]); b.hist = keep; b.idx = i; } catch (e) {} }
+};
+
+/* ================= donate + bridge download ================= */
+const DONATE = {
+  url: "",            // put your donation page here, e.g. "https://ko-fi.com/yourname" or "https://paypal.me/yourname"
+  label: "Donate",
+  message: "Helm is free and built by one person. If it saves you time, a small donation helps keep it going. Thank you!",
+  crypto: []          // optional, e.g. [{ coin: "BTC", address: "bc1..." }]
+};
+$("donateBtn").onclick = () => {
+  $("dnMsg").textContent = DONATE.message; const box = $("dnLinks"); box.textContent = "";
+  if (/^https:\/\//.test(DONATE.url)) { const b = document.createElement("button"); b.className = "primary dnbtn"; b.textContent = DONATE.label; b.onclick = () => window.open(DONATE.url, "_blank", "noopener,noreferrer"); box.appendChild(b); }
+  for (const c of DONATE.crypto || []) {
+    const row = document.createElement("div"); row.className = "addr"; const n = document.createElement("b"); n.textContent = c.coin;
+    const code = document.createElement("code"); code.textContent = c.address; const cp = document.createElement("button"); cp.textContent = "Copy";
+    cp.onclick = () => { navigator.clipboard?.writeText(c.address); cp.textContent = "Copied"; }; row.append(n, code, cp); box.appendChild(row);
+  }
+  if (!box.children.length) { const h = document.createElement("div"); h.className = "hint"; h.textContent = "No donation link has been added yet. (Developer: set DONATE.url near the top of the donate section in this file.)"; box.appendChild(h); }
+  $("donateDlg").showModal();
+};
+$("dnClose").onclick = () => $("donateDlg").close();
+const BRIDGE_PY = "#!/usr/bin/env python3\n\"\"\"\nHelm bridge for chat-agent.html: lets the chat agent run real shell commands\n(gcc, make, cargo, pytest, ...) in a workspace folder.\n\nRun it from a terminal (do not double-click, or the window may close on errors):\n\n    python3 bridge.py                 # http://127.0.0.1:8765\n    python3 bridge.py --port 9000 --token mysecret\n\nOn first run it creates bridge_token.txt next to this script so the token stays\nthe same on later runs. Paste the URL and token into chat-agent.html > Settings.\n\nWARNING: this executes whatever the model asks for. Run it in a container or VM:\n\n    docker run --rm -it -p 127.0.0.1:8765:8765 -v \"$PWD\":/app -w /app python:3.12 \\\n      bash -c \"apt-get update -qq && apt-get install -y -qq build-essential && \\\n               python bridge.py --host 0.0.0.0 --token mysecret\"\n\nCOMPUTER CONTROL (optional, see/click/type on this PC):\n\n    pip install pyautogui pillow\n    python3 bridge.py --computer\n\nThis lets the agent take screenshots and move the mouse and keyboard of the\nmachine running this script. It must run directly on your PC (not in Docker),\nso shell commands also run on your real machine. Slam the mouse into a screen\ncorner to abort (pyautogui failsafe), or press Ctrl+C here.\n\nShell/file features use the standard library only.\n\"\"\"\nimport argparse, base64, io, ipaddress, json, os, pathlib, re, secrets, socket, subprocess, sys, threading, traceback\nimport urllib.error, urllib.parse, urllib.request\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nHERE = pathlib.Path(__file__).resolve().parent\n\n\ndef parse_args():\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--host\", default=\"127.0.0.1\")\n    ap.add_argument(\"--port\", type=int, default=8765)\n    ap.add_argument(\"--dir\", default=str(HERE / \"workspace\"))\n    ap.add_argument(\"--token\", default=None)\n    ap.add_argument(\"--computer\", action=\"store_true\", help=\"enable screenshot/mouse/keyboard control\")\n    ap.add_argument(\"--allow-private\", action=\"store_true\", help=\"let the /fetch browser reach localhost and private networks\")\n    return ap.parse_args()\n\n\ndef get_token(given):\n    if given:\n        return given\n    f = HERE / \"bridge_token.txt\"\n    try:\n        if f.exists() and f.read_text().strip():\n            return f.read_text().strip()\n        t = secrets.token_urlsafe(12)\n        f.write_text(t)\n        return t\n    except OSError:\n        return secrets.token_urlsafe(12)\n\n\nCOMP = {\"sx\": 1.0, \"sy\": 1.0}\nCOMP_LOCK = threading.Lock()\n\n\ndef _pg():\n    try:\n        import pyautogui\n    except ImportError:\n        raise RuntimeError(\"Computer control needs: pip install pyautogui pillow\")\n    pyautogui.PAUSE = 0.25\n    return pyautogui\n\n\ndef take_screenshot(grid=True, width=1280):\n    pg = _pg()\n    from PIL import Image, ImageDraw, ImageFont\n    img = pg.screenshot().convert(\"RGB\")\n    sw, sh = pg.size()\n    w = min(width, img.width)\n    h = round(img.height * w / img.width)\n    if w != img.width:\n        img = img.resize((w, h))\n    COMP[\"sx\"], COMP[\"sy\"] = sw / w, sh / h   # screen px per screenshot px\n    if grid:\n        d = ImageDraw.Draw(img, \"RGBA\")\n        try:\n            font = ImageFont.load_default(size=13)\n        except TypeError:\n            font = ImageFont.load_default()\n        step = 160\n        for x in range(0, w, step):\n            d.line([(x, 0), (x, h)], fill=(255, 0, 0, 80))\n        for y in range(0, h, step):\n            d.line([(0, y), (w, y)], fill=(255, 0, 0, 80))\n        for x in range(0, w, step):\n            for y in range(0, h, step):\n                label = f\"{x},{y}\"\n                box = d.textbbox((x + 3, y + 2), label, font=font)\n                d.rectangle(box, fill=(255, 255, 255, 190))\n                d.text((x + 3, y + 2), label, fill=(200, 0, 0, 255), font=font)\n    buf = io.BytesIO()\n    img.save(buf, \"JPEG\", quality=72)\n    return {\"image\": base64.b64encode(buf.getvalue()).decode(), \"width\": w, \"height\": h}\n\n\ndef computer_action(b):\n    pg = _pg()\n    a = b.get(\"action\")\n    W, H = pg.size()\n\n    def pt(xk=\"x\", yk=\"y\"):\n        return (min(max(int(float(b[xk]) * COMP[\"sx\"]), 0), W - 1),\n                min(max(int(float(b[yk]) * COMP[\"sy\"]), 0), H - 1))\n\n    if a == \"move\":\n        x, y = pt(); pg.moveTo(x, y, duration=0.3)\n        return f\"Moved cursor to ({b['x']}, {b['y']})\"\n    if a == \"click\":\n        x, y = pt()\n        pg.click(x, y, clicks=int(b.get(\"clicks\", 1)), button=b.get(\"button\", \"left\"))\n        return f\"Clicked {b.get('button', 'left')} x{b.get('clicks', 1)} at ({b['x']}, {b['y']})\"\n    if a == \"drag\":\n        x1, y1 = pt(\"x\", \"y\"); x2, y2 = pt(\"x2\", \"y2\")\n        pg.moveTo(x1, y1, duration=0.2); pg.dragTo(x2, y2, duration=0.5, button=\"left\")\n        return f\"Dragged from ({b['x']}, {b['y']}) to ({b['x2']}, {b['y2']})\"\n    if a == \"scroll\":\n        pg.scroll(int(b[\"amount\"]))\n        return f\"Scrolled {b['amount']}\"\n    if a == \"type\":\n        text = str(b[\"text\"])\n        if not text.isascii():\n            try:\n                import pyperclip\n                pyperclip.copy(text)\n                pg.hotkey(\"command\" if sys.platform == \"darwin\" else \"ctrl\", \"v\")\n                return f\"Pasted {len(text)} characters\"\n            except ImportError:\n                pass\n        pg.write(text, interval=0.02)\n        return f\"Typed {len(text)} characters\"\n    if a == \"key\":\n        keys = [k.strip().lower() for k in str(b[\"keys\"]).split(\"+\") if k.strip()]\n        pg.hotkey(*keys) if len(keys) > 1 else pg.press(keys[0])\n        return \"Pressed \" + \"+\".join(keys)\n    raise ValueError(\"unknown action \" + str(a))\n\n\nALLOW_PRIVATE = {\"on\": False}\n\n\ndef check_public(url):\n    u = urllib.parse.urlparse(url)\n    if u.scheme not in (\"http\", \"https\") or not u.hostname:\n        raise ValueError(\"only http and https URLs are allowed\")\n    if ALLOW_PRIVATE[\"on\"]:\n        return\n    for info in socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == \"https\" else 80)):\n        ip = ipaddress.ip_address(info[4][0])\n        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:\n            raise ValueError(\"blocked: that address is on a private network (start the bridge with --allow-private to allow it)\")\n\n\nclass GuardRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        check_public(newurl)\n        return super().redirect_request(req, fp, code, msg, headers, newurl)\n\n\ndef fetch_page(url, max_bytes=2_000_000):\n    check_public(url)\n    opener = urllib.request.build_opener(GuardRedirect)\n    req = urllib.request.Request(url, headers={\n        \"User-Agent\": \"Mozilla/5.0 (compatible; HelmBrowser/1.0)\",\n        \"Accept\": \"text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5\",\n        \"Accept-Language\": \"en\"})\n    try:\n        r = opener.open(req, timeout=20)\n        status = r.status\n    except urllib.error.HTTPError as e:\n        r, status = e, e.code\n    data = r.read(max_bytes)\n    ctype = r.headers.get(\"Content-Type\", \"\")\n    m = re.search(r\"charset=([\\w-]+)\", ctype, re.I)\n    text = \"\"\n    if ctype.startswith(\"text/\") or \"html\" in ctype or \"xml\" in ctype or \"json\" in ctype or not ctype:\n        text = data.decode(m.group(1) if m else \"utf-8\", errors=\"replace\")\n    return {\"status\": status, \"url\": r.geturl(), \"content_type\": ctype, \"text\": text}\n\n\ndef make_handler(root, token, computer=False):\n    def ws_root(handler):\n        \"\"\"Each agent gets its own folder: workspace/agents/<name>. The X-Workspace header selects it.\"\"\"\n        name = (handler.headers.get(\"X-Workspace\") or \"\").strip()\n        if not name:\n            return root\n        if not re.fullmatch(r\"[A-Za-z0-9_-]{1,40}\", name):\n            raise ValueError(\"bad workspace name\")\n        d = root / \"agents\" / name\n        d.mkdir(parents=True, exist_ok=True)\n        return d\n\n    def safe(base, rel):\n        p = (base / rel).resolve()\n        if p != base and base not in p.parents:\n            raise ValueError(\"path escapes workspace\")\n        return p\n\n    class H(BaseHTTPRequestHandler):\n        def _send(self, code, obj):\n            data = json.dumps(obj).encode()\n            self.send_response(code)\n            self.send_header(\"Content-Type\", \"application/json\")\n            self.send_header(\"Access-Control-Allow-Origin\", \"*\")\n            self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type, Authorization, X-Workspace\")\n            self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n            self.send_header(\"Content-Length\", str(len(data)))\n            self.end_headers()\n            self.wfile.write(data)\n\n        def do_OPTIONS(self):\n            self._send(204, {})\n\n        def _auth(self):\n            if self.headers.get(\"Authorization\") != \"Bearer \" + token:\n                self._send(401, {\"error\": \"bad token\"})\n                return False\n            return True\n\n        def do_GET(self):\n            if not self._auth():\n                return\n            if self.path == \"/files\":\n                try:\n                    base = ws_root(self)\n                except ValueError as e:\n                    return self._send(400, {\"error\": str(e)})\n                out = []\n                for dp, dn, fn in os.walk(base):\n                    dn[:] = [d for d in dn if not d.startswith(\".\") and d not in (\"node_modules\", \"target\", \"__pycache__\")\n                             and not (base == root and pathlib.Path(dp) == root and d == \"agents\")]\n                    out += [pathlib.Path(dp, f).relative_to(base).as_posix() for f in fn]\n                return self._send(200, {\"files\": sorted(out)[:500]})\n            self._send(404, {\"error\": \"not found\"})\n\n        def do_POST(self):\n            if not self._auth():\n                return\n            try:\n                body = json.loads(self.rfile.read(int(self.headers.get(\"Content-Length\", 0))) or b\"{}\")\n                base = ws_root(self)\n                if self.path == \"/fetch\":\n                    try:\n                        return self._send(200, fetch_page(body[\"url\"]))\n                    except Exception as e:\n                        return self._send(502, {\"error\": str(e)})\n                if self.path == \"/exec\":\n                    try:\n                        p = subprocess.run(body[\"command\"], shell=True, cwd=base, capture_output=True,\n                                           timeout=min(int(body.get(\"timeout\", 60)), 300))\n                        out = (p.stdout + p.stderr).decode(errors=\"replace\")[-10000:]\n                        return self._send(200, {\"output\": out, \"exit_code\": p.returncode})\n                    except subprocess.TimeoutExpired:\n                        return self._send(200, {\"output\": \"Error: command timed out\", \"exit_code\": 124})\n                if self.path == \"/write\":\n                    p = safe(base, body[\"path\"])\n                    p.parent.mkdir(parents=True, exist_ok=True)\n                    if \"b64\" in body:\n                        p.write_bytes(base64.b64decode(body[\"b64\"]))\n                    else:\n                        p.write_text(body[\"content\"])\n                    return self._send(200, {\"ok\": True})\n                if self.path in (\"/screenshot\", \"/computer\"):\n                    if not computer:\n                        return self._send(403, {\"error\": \"Computer control is disabled. Start bridge.py with --computer\"})\n                    with COMP_LOCK:\n                        if self.path == \"/screenshot\":\n                            return self._send(200, take_screenshot(body.get(\"grid\", True)))\n                        return self._send(200, {\"message\": computer_action(body)})\n                if self.path == \"/read\":\n                    return self._send(200, {\"content\": safe(base, body[\"path\"]).read_text(errors=\"replace\")})\n                self._send(404, {\"error\": \"not found\"})\n            except Exception as e:\n                self._send(400, {\"error\": str(e)})\n\n        def log_message(self, fmt, *a):\n            print(\"  \" + self.command, self.path)\n\n    return H\n\n\ndef main():\n    args = parse_args()\n    root = pathlib.Path(args.dir).resolve()\n    root.mkdir(parents=True, exist_ok=True)\n    token = get_token(args.token)\n    ALLOW_PRIVATE[\"on\"] = args.allow_private\n    handler = make_handler(root, token, args.computer)\n\n    server = None\n    for port in range(args.port, args.port + 11):\n        try:\n            server = ThreadingHTTPServer((args.host, port), handler)\n            break\n        except OSError as e:\n            print(f\"Port {port} unavailable ({e}), trying the next one...\")\n    if server is None:\n        raise SystemExit(\"Could not find a free port. Use --port to pick another.\")\n\n    print(\"=\" * 56)\n    print(\" Helm bridge is running. Leave this window open.\")\n    print(f\" Workspace : {root}\")\n    print(f\" URL       : http://{args.host}:{server.server_address[1]}\")\n    print(f\" Token     : {token}\")\n    print(\" Computer control: \" + (\"ENABLED (agent can see and control this PC)\" if args.computer else \"off (start with --computer to enable)\"))\n    print(\" Agent browser: \" + (\"can reach private networks (--allow-private)\" if args.allow_private else \"public websites only\"))\n    print(\" Each agent gets its own folder under workspace/agents/\")\n    print(\" Paste the URL and token into chat-agent.html > Settings.\")\n    print(\" Press Ctrl+C to stop.\")\n    print(\"=\" * 56)\n    server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")\n    except BaseException:\n        traceback.print_exc()\n        print(\"\\nThe bridge crashed (details above).\")\n        try:\n            input(\"Press Enter to close...\")\n        except Exception:\n            pass\n        sys.exit(1)\n";
+$("dlBridge").onclick = () => $("bridgeDlg").showModal();
+$("bdClose").onclick = () => $("bridgeDlg").close();
+$("bdDownload").onclick = () => dlBlob("bridge.py", BRIDGE_PY, "text/x-python");
+$("bdCopy").onclick = () => { navigator.clipboard?.writeText("python bridge.py"); $("bdCopy").textContent = "Copied"; setTimeout(() => $("bdCopy").textContent = "Copy run command", 1500); };
+syncAgentUI();
+
+/* ================= click away to close ================= */
+document.addEventListener("click", e => {
+  const side = $("side");
+  if (side.classList.contains("open") && !side.contains(e.target) && !$("histBtn").contains(e.target)) side.classList.remove("open");
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("side").classList.remove("open"); });
+for (const dlg of document.querySelectorAll("dialog")) {
+  let downOutside = false;
+  const outside = e => { const r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  dlg.addEventListener("mousedown", e => { downOutside = e.target === dlg && outside(e); });
+  dlg.addEventListener("click", e => {
+    if (downOutside && e.target === dlg && outside(e)) { if (dlg.id === "approveDlg") $("apDeny").click(); else dlg.close(); }
+    downOutside = false;
+  });
+}
+</script>
+</body>
+</html>

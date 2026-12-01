@@ -124,7 +124,10 @@ input[type=range]{accent-color:var(--accent);padding:0}
 #studioBtn[data-dot="1"]::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:middle}
 .msg.bot > div.who.who{font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:2px;line-height:1.3}
 #studio{width:0;overflow:hidden;flex:none;border-left:0 solid var(--line);background:var(--panel);display:flex;flex-direction:column;transition:width .15s}
-#studio.open{width:min(560px,48vw);border-left-width:1px}
+#studio{position:relative}
+#studio.open{width:var(--studio-w,min(560px,48vw));border-left-width:1px}
+#studio.resizing{transition:none!important}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
 @media(max-width:900px){#studio.open{position:fixed;inset:0;width:auto;z-index:6}}
 #studio .sh{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 #studio .sp{flex:1}
@@ -179,6 +182,13 @@ dialog#agentsDlg{width:min(820px,96vw)}
 .slide{position:relative;width:100%;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;border:1px solid var(--line);border-radius:6px}
 .slide .el{position:absolute;overflow:hidden;line-height:1.15;white-space:pre-wrap;font-family:Calibri,Carlito,system-ui,sans-serif}
 .slide .el img{width:100%;height:100%;object-fit:fill;display:block}
+#stResize{position:absolute;left:0;top:0;bottom:0;width:8px;cursor:col-resize;z-index:8;touch-action:none}
+#stResize:hover,#studio.resizing #stResize{background:linear-gradient(90deg,var(--accent),transparent);opacity:.55}
+#stBanner{padding:8px 12px;background:var(--user);font-size:13px;border-bottom:1px solid var(--line)}
+#stBanner[hidden]{display:none}
+#studio.user #aiCur{display:none}
+#studio.user #stTake{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media(max-width:900px){#stResize,#stWide{display:none}}
 </style>
 </head>
 <body>
@@ -220,7 +230,9 @@ dialog#agentsDlg{width:min(820px,96vw)}
 </footer>
 </div>
 <aside id="studio">
-  <div class="sh"><b>Studio</b><select id="stAgent"></select><span class="sp"></span><button id="stClose">Close</button></div>
+  <div id="stResize" title="Drag to resize · double-click to reset"></div>
+  <div class="sh"><b>Studio</b><select id="stAgent"></select><button id="stTake" title="Pause the agent and use this screen yourself">Take over</button><span class="sp"></span><button id="stWide" title="Make the studio wider or narrower">Wider</button><button id="stClose">Close</button></div>
+  <div id="stBanner" hidden></div>
   <div class="tabs"><button data-tab="pcb" class="on">PCB editor</button><button data-tab="video">Video editor</button><button data-tab="browser">Browser</button><button data-tab="slides">Slides</button></div>
   <div class="pane" id="pane-pcb">
     <div class="row" style="margin:0 0 8px;justify-content:flex-start">
@@ -723,10 +735,10 @@ async function execTool(name, a) {
     case "list_agents": return listAgents();
     case "ask_agent": return askAgent(a);
     case "send_file": return sendFile(a);
-    case "pcb": return pcbAction(a);
-    case "video": return videoAction(a);
-    case "browser": return browserAction(a);
-    case "pptx": return pptxAction(a);
+    case "pcb": return gated("pcb", pcbAction, a);
+    case "video": return gated("video", videoAction, a);
+    case "browser": return gated("browser", browserAction, a);
+    case "pptx": return gated("slides", pptxAction, a);
     case "web_search": return webSearch(a.query);
     case "fetch_url": return fetchUrl(a.url);
     default: { const pl = (agentNow().plugins || []).find(x => x.name === name); return pl ? runPlugin(pl, a) : "Unknown tool " + name; }
@@ -1259,7 +1271,7 @@ document.addEventListener("dragover", e => e.preventDefault());
 document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?.files?.length) { pending.push(...e.dataTransfer.files); renderChips(); } });
 
 async function send() {
-  if (busy) { stopped = true; return; }
+  if (busy) { stopped = true; releaseWaiters(); return; }
   if (limitUntil > Date.now()) { showLimit(); return; }
   autoContinue = null;
   const text = $("input").value.trim(); if (!text && !pending.length) return;
@@ -1556,6 +1568,7 @@ function studioChanged(tab) {
 function renderStudio() {
   document.querySelectorAll("#studio .tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === studioTab));
   for (const t of ["pcb", "video", "browser", "slides"]) $("pane-" + t).hidden = t !== studioTab;
+  renderTake();
   if (!$("studio").classList.contains("open")) return;
   if (studioTab === "pcb") renderPcb(); else if (studioTab === "video") renderVideoPane(); else if (studioTab === "slides") renderSlidesPane(); else renderBrowserPane();
 }
@@ -1565,6 +1578,39 @@ $("stAgent").onchange = () => { studioAgentId = $("stAgent").value; renderStudio
 document.querySelectorAll("#studio .tabs button").forEach(b => b.onclick = () => { studioTab = b.dataset.tab; renderStudio(); });
 const dlBlob = (name, data, type) => { const u = URL.createObjectURL(new Blob([data], { type: type || "text/plain" })), a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
 const num = (v, d) => (v === undefined || v === null || v === "" || isNaN(+v)) ? d : +v;
+
+/* ---------------- resize + take over ---------------- */
+const ST_KEY = "helm_studio_w";
+function setStudioW(px) { px = Math.max(340, Math.min(Math.max(360, innerWidth - 340), px)); document.documentElement.style.setProperty("--studio-w", Math.round(px) + "px"); return px; }
+try { const w = +localStorage.getItem(ST_KEY); if (w) setStudioW(w); } catch {}
+const saveStudioW = () => { try { localStorage.setItem(ST_KEY, String(Math.round($("studio").getBoundingClientRect().width))); } catch {} };
+$("stResize").addEventListener("pointerdown", e => { e.preventDefault(); $("stResize").setPointerCapture(e.pointerId); $("studio").classList.add("resizing"); document.body.classList.add("resizing"); });
+$("stResize").addEventListener("pointermove", e => { if ($("studio").classList.contains("resizing")) setStudioW(innerWidth - e.clientX); });
+const endResize = () => { if (!$("studio").classList.contains("resizing")) return; $("studio").classList.remove("resizing"); document.body.classList.remove("resizing"); saveStudioW(); };
+$("stResize").addEventListener("pointerup", endResize); $("stResize").addEventListener("pointercancel", endResize);
+$("stResize").addEventListener("dblclick", () => { document.documentElement.style.removeProperty("--studio-w"); try { localStorage.removeItem(ST_KEY); } catch {} });
+$("stWide").onclick = () => { const w = $("studio").getBoundingClientRect().width; if (w > innerWidth * 0.6) { document.documentElement.style.removeProperty("--studio-w"); try { localStorage.removeItem(ST_KEY); } catch {} } else { setStudioW(innerWidth * 0.72); saveStudioW(); } };
+window.addEventListener("resize", () => { const v = getComputedStyle(document.documentElement).getPropertyValue("--studio-w"); if (v) setStudioW(parseInt(v)); });
+
+let takeover = {}, takeWaiters = {};
+function renderTake() {
+  const ag = stAgent(), on = !!takeover[ag.id], waiting = (takeWaiters[ag.id] || []).length > 0, ban = $("stBanner");
+  $("stTake").textContent = on ? "Hand back" : "Take over"; $("studio").classList.toggle("user", on); ban.hidden = !on;
+  ban.textContent = waiting ? `${ag.name} is waiting for this screen. Make your changes, then click Hand back.` : `You are in control of ${ag.name}'s studio. ${ag.name} will wait here if it needs a studio tool.`;
+}
+function releaseWaiters(id) { for (const k of (id ? [id] : Object.keys(takeWaiters))) { const w = takeWaiters[k] || []; takeWaiters[k] = []; w.forEach(r => r()); } renderTake(); }
+$("stTake").onclick = () => { const ag = stAgent(); takeover[ag.id] = !takeover[ag.id]; if (!takeover[ag.id]) releaseWaiters(ag.id); renderTake(); };
+async function gated(tab, fn, a) {
+  const me = agentNow(); let note = "";
+  if (takeover[me.id]) {
+    studioTab = tab; studioAgentId = me.id; $("studio").classList.add("open"); $("studioBtn").dataset.dot = ""; $("stAgent").value = me.id; renderStudio();
+    $("status").textContent = `${me.name} is waiting for you to hand the ${tab} back…`;
+    await new Promise(res => { (takeWaiters[me.id] ||= []).push(res); renderTake(); });
+    if (stopped) return "The user stopped the run while the studio was in their hands.";
+    note = "(The user had control of the studio in the meantime and may have changed things, so check the current state.)\n";
+  }
+  return note + await fn(a);
+}
 
 /* ---------------- PCB editor ---------------- */
 function footprint(type, pads) {

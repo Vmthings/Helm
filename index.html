@@ -153,6 +153,32 @@ dialog#agentsDlg{width:min(820px,96vw)}
 .addr{display:flex;gap:6px;align-items:center;margin:6px 0;font-size:13px;word-break:break-all}
 .vcard video{display:block;width:100%;max-height:320px;background:#000}
 @media(max-width:700px){.agrid{grid-template-columns:1fr}}
+#studio{transition:width .4s cubic-bezier(.2,.8,.2,1),border-left-width .4s}
+#studio.auto .sh,#studio.auto .tabs,#studio.auto .pane:not([hidden]){animation:stIn .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes stIn{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}
+#brBar{height:3px;border-radius:2px;overflow:hidden;margin:0 0 8px;background:transparent}
+#brBar.on{background:var(--line)}
+#brBar.on::after{content:"";display:block;height:100%;width:35%;background:var(--accent);border-radius:2px;animation:brLoad 1s ease-in-out infinite}
+@keyframes brLoad{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+#brHost.fresh{animation:pgIn .5s ease both}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#brWho:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){#studio,#studio *{animation:none!important;transition:none!important}}
+#brStage{position:relative}
+#brHost{position:relative;contain:layout paint;isolation:isolate;transform:translateZ(0)}
+#aiCur{position:absolute;left:0;top:0;z-index:6;pointer-events:none;transition:transform .5s cubic-bezier(.3,.8,.2,1);will-change:transform}
+#aiCur svg{display:block;filter:drop-shadow(0 2px 3px #0007)}
+#aiCur .lbl{position:absolute;left:16px;top:21px;background:var(--accent);color:#fff;font:600 11px/1 "Styrene B",system-ui,sans-serif;padding:3px 8px;border-radius:99px;white-space:nowrap}
+#aiCur .rip{position:absolute;left:-9px;top:-9px;width:20px;height:20px;border-radius:50%;border:2px solid var(--accent);opacity:0}
+#aiCur.click .rip{animation:ripple .55s ease-out}
+@keyframes ripple{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(2.6)}}
+.contBtn{margin-top:8px}
+.slideBox{margin:0 0 14px}
+.slideBox .sn{font-size:11px;color:var(--muted);margin-bottom:3px}
+.slide{position:relative;width:100%;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;border:1px solid var(--line);border-radius:6px}
+.slide .el{position:absolute;overflow:hidden;line-height:1.15;white-space:pre-wrap;font-family:Calibri,Carlito,system-ui,sans-serif}
+.slide .el img{width:100%;height:100%;object-fit:fill;display:block}
 </style>
 </head>
 <body>
@@ -195,7 +221,7 @@ dialog#agentsDlg{width:min(820px,96vw)}
 </div>
 <aside id="studio">
   <div class="sh"><b>Studio</b><select id="stAgent"></select><span class="sp"></span><button id="stClose">Close</button></div>
-  <div class="tabs"><button data-tab="pcb" class="on">PCB editor</button><button data-tab="video">Video editor</button><button data-tab="browser">Browser</button></div>
+  <div class="tabs"><button data-tab="pcb" class="on">PCB editor</button><button data-tab="video">Video editor</button><button data-tab="browser">Browser</button><button data-tab="slides">Slides</button></div>
   <div class="pane" id="pane-pcb">
     <div class="row" style="margin:0 0 8px;justify-content:flex-start">
       <button id="pcbDrc">Run DRC</button><button id="pcbSvg">Download SVG</button><button id="pcbJson">Download JSON</button>
@@ -214,13 +240,24 @@ dialog#agentsDlg{width:min(820px,96vw)}
     <div id="vidClips"></div>
     <div id="vidOut"></div>
   </div>
+  <div class="pane" id="pane-slides" hidden>
+    <div class="row" style="margin:0 0 8px;justify-content:flex-start;align-items:center">
+      <button class="primary" id="pptxDl">Download .pptx</button><span class="hint" id="pptxInfo"></span>
+    </div>
+    <div id="slideView"></div>
+  </div>
   <div class="pane" id="pane-browser" hidden>
     <div class="row" style="margin:0 0 8px;justify-content:flex-start;flex-wrap:nowrap">
       <button id="brBack">&larr;</button><button id="brFwd">&rarr;</button>
       <input id="brUrl" placeholder="Enter a URL or a search (needs the bridge)">
       <button class="primary" id="brGo">Go</button>
     </div>
-    <div id="brHost"></div>
+    <div id="brWho" class="hint" style="min-height:18px;margin-bottom:4px"></div>
+    <div id="brBar"></div>
+    <div id="brStage">
+      <div id="brHost"></div>
+      <div id="aiCur" hidden><svg width="22" height="26" viewBox="0 0 22 26"><path d="M2 1l16 14.5-7 .8 4 8.2-3.6 1.7-4-8.3L2 22z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="lbl"></span><i class="rip"></i></div>
+    </div>
   </div>
 </aside>
 </div>
@@ -299,7 +336,7 @@ dialog#agentsDlg{width:min(820px,96vw)}
   <h2>Limit hit</h2>
   <p id="limText"></p>
   <p id="limDetail" class="hint"></p>
-  <div class="row"><button class="primary" id="limOk">OK</button></div>
+  <div class="row"><button id="limOk">OK</button><button class="primary" id="limContinue">Continue</button></div>
 </dialog>
 
 <dialog id="agentsDlg">
@@ -315,7 +352,7 @@ dialog#agentsDlg{width:min(820px,96vw)}
       <input id="ag_model" placeholder="Model" style="margin-top:6px">
       <input id="ag_key" type="password" placeholder="API key" style="margin-top:6px">
       <label>Tools this agent has</label>
-      <div class="chk"><label><input type="checkbox" id="ag_pcb"> PCB editor</label><label><input type="checkbox" id="ag_video"> Video editor</label><label><input type="checkbox" id="ag_browser"> Browser</label></div>
+      <div class="chk"><label><input type="checkbox" id="ag_pcb"> PCB editor</label><label><input type="checkbox" id="ag_video"> Video editor</label><label><input type="checkbox" id="ag_browser"> Browser</label><label><input type="checkbox" id="ag_pptx"> Slides (PowerPoint)</label></div>
       <label>Plugins this agent made</label>
       <div id="ag_plugins" class="hint">None yet.</div>
       <div class="row"><button id="agDelete">Delete agent</button><button id="agClose">Close</button><button class="primary" id="agSave">Save</button></div>
@@ -639,7 +676,7 @@ async function computerTool(name, a) {
     const r = await bridge("/screenshot", { grid: true });
     const url = "data:image/jpeg;base64," + r.image;
     if (window._step) { const img = new Image(); img.src = url; window._step.appendChild(img); scrollDown(); }
-    const desc = await visionAsk(url, `This is a screenshot of the user's computer screen, ${r.width}x${r.height} pixels, with a red coordinate grid whose labels give pixel x,y positions. Describe what is on screen: the active window, visible text, and each clickable element (buttons, links, text fields, icons, menu items) with the approximate (x, y) pixel position of its center, read from the grid. Be precise and concise.` + (a.question ? "\nPay particular attention to: " + a.question : ""));
+    const desc = await visionAsk(url, `This is a screenshot of the user's computer screen, ${r.width}x${r.height} pixels, with a red coordinate grid whose labels give pixel x,y positions. Describe what is on screen (the mouse cursor is drawn as a white arrow inside a red ring; say where it is): the active window, visible text, and each clickable element (buttons, links, text fields, icons, menu items) with the approximate (x, y) pixel position of its center, read from the grid. Be precise and concise.` + (a.question ? "\nPay particular attention to: " + a.question : ""));
     return `[Screen ${r.width}x${r.height}]\n` + desc;
   }
   const map = { mouse_move: "move", click: "click", drag: "drag", scroll: "scroll", type_text: "type", press_key: "key" };
@@ -689,6 +726,7 @@ async function execTool(name, a) {
     case "pcb": return pcbAction(a);
     case "video": return videoAction(a);
     case "browser": return browserAction(a);
+    case "pptx": return pptxAction(a);
     case "web_search": return webSearch(a.query);
     case "fetch_url": return fetchUrl(a.url);
     default: { const pl = (agentNow().plugins || []).find(x => x.name === name); return pl ? runPlugin(pl, a) : "Unknown tool " + name; }
@@ -789,7 +827,7 @@ function cmdText(name, a) {
     case "list_agents": return "list_agents";
     case "create_plugin": return `create_plugin ${a.name}(${a.params ?? ""})\n${a.code ?? ""}`;
     case "delete_plugin": return "delete_plugin " + (a.name ?? "");
-    case "pcb": case "video": case "browser": return name + " " + Object.entries(a).filter(([, v]) => v !== "").map(([k, v]) => k + "=" + String(v).slice(0, 60)).join(" ");
+    case "pcb": case "video": case "browser": case "pptx": return name + " " + Object.entries(a).filter(([, v]) => v !== "").map(([k, v]) => k + "=" + String(v).slice(0, 60)).join(" ");
     default: return name + " " + JSON.stringify(a);
   }
 }
@@ -854,7 +892,7 @@ let history = [], busy = false, stopped = false;
 const CHATS_KEY = "agent_chats_v1";
 const PLACEHOLDER = '<div class="empty" id="empty">Ask me to write code. I will create the files, compile them, run tests and fix errors.</div>';
 let chats = [], curId = null, replaying = false, events = [];
-let limitUntil = 0, limitDetail = "", statusIsLimit = false;   // rate limit state belongs to the open chat only
+let limitUntil = 0, limitDetail = "", statusIsLimit = false, autoContinue = null;   // rate limit state belongs to the open chat only
 try { chats = JSON.parse(localStorage.getItem(CHATS_KEY) || "[]"); } catch { chats = []; }
 function rec(e) { if (!replaying) events.push(e); return e; }
 function writeChats() {
@@ -897,7 +935,7 @@ function renderSide() {
 function resetWorkspace() {
   vfs.clear(); dirs.clear(); dirs.add("/"); cwd = "/";
   wsStore = {}; wsCurrent = leadId; studio = {}; studioRT = {}; subHist = {};
-  limitUntil = 0; limitDetail = ""; if ($("limitDlg").open) $("limitDlg").close(); limitTick();
+  limitUntil = 0; limitDetail = ""; autoContinue = null; if ($("limitDlg").open) $("limitDlg").close(); limitTick();
 }
 function renderChat() {
   $("col").innerHTML = PLACEHOLDER;
@@ -912,6 +950,7 @@ function renderChat() {
       else if (e.t === "think") addThinking(turn, e.text);
       else if (e.t === "tool") { const done = addTool(turn, e.name, e.args); done(e.result ?? "(no result saved)", e.open); }
       else if (e.t === "present") presentCard(turn, e.path, e.content);
+      else if (e.t === "limitnote") addLimitNote(turn, e.text);
     }
   } finally { replaying = false; }
   $("chat").scrollTop = $("chat").scrollHeight;
@@ -970,14 +1009,34 @@ function limitTick() {
   const left = limitUntil - Date.now();
   if (left > 0) {
     if ($("limitDlg").open) renderLimit();
-    if (!busy) { $("send").disabled = true; $("status").textContent = "Limit hit \u00b7 this chat can send again in " + fmtMs(left); statusIsLimit = true; }
+    if (!busy) { $("send").disabled = true; $("status").textContent = (autoContinue ? "Limit hit \u00b7 continuing automatically in " : "Limit hit \u00b7 this chat can send again in ") + fmtMs(left); statusIsLimit = true; }
   } else {
     if (limitUntil) { limitUntil = 0; limitDetail = ""; persist(); if ($("limitDlg").open) $("limitDlg").close(); }
+    if (autoContinue && autoContinue === curId && !busy) doContinue();
     if (!busy) { $("send").disabled = false; if (statusIsLimit) { $("status").textContent = ""; statusIsLimit = false; } }
   }
 }
 setInterval(limitTick, 1000);
 $("limOk").onclick = () => $("limitDlg").close();
+/* Continue: waits for the limit to reset, then sends "Continue" so the agent resumes where it stopped */
+function continueAfterLimit() {
+  if (busy) return;
+  if ($("limitDlg").open) $("limitDlg").close();
+  if (limitUntil > Date.now()) { autoContinue = curId; limitTick(); return; }
+  doContinue();
+}
+async function doContinue() {
+  autoContinue = null; const keep = $("input").value;
+  $("input").value = "Continue"; const run = send(); $("input").value = keep; autosize(); await run;
+}
+function addLimitNote(turn, text) {
+  rec({ t: "limitnote", text });
+  const d = document.createElement("div"); d.innerHTML = md(text);
+  const b = document.createElement("button"); b.className = "primary contBtn"; b.textContent = "Continue";
+  b.onclick = () => { b.disabled = true; b.textContent = limitUntil > Date.now() ? "Continuing when the limit resets…" : "Continuing…"; continueAfterLimit(); };
+  d.appendChild(b); turn.appendChild(d); scrollDown();
+}
+$("limContinue").onclick = continueAfterLimit;
 $("sideNew").onclick = newChat;
 $("histBtn").onclick = () => $("side").classList.toggle("open");
 $("clearAll").onclick = () => { if (busy || !chats.length) return; if (confirm("Delete ALL saved conversations?")) { chats = []; writeChats(); curId = null; history = []; events = []; resetWorkspace(); renderChat(); renderSide(); } };
@@ -1047,14 +1106,15 @@ function recoverCall(fg) {
 }
 function computerNote() {
   if (!(isBridge() && S.computer !== "off")) return "";
-  return "\n\n" + (S.computerPrompt || COMPUTER_GUIDE);
+  return "\n\n" + (S.computerPrompt || COMPUTER_GUIDE) + "\n\nYour mouse cursor is drawn on every screenshot as a white arrow inside a red ring, so you can always see where it is.";
 }
+const CONTINUE_NOTE = "\n\nCONTINUE: if the user's message is just \"Continue\" (any capitalisation), your previous run was interrupted, usually by a rate limit. Resume exactly where you left off: do not start over, do not repeat steps that already succeeded, and do not restate your earlier summary. Re-read your last tool results (and look at your workspace files if needed), carry on with the remaining work, then finish with your normal outro.";
 function buildSystem(agent) {
   const others = agents.filter(x => x.id !== agent.id);
   const who = `\n\nYou are ${agent.name}.` + (agent.role ? " " + agent.role : "") +
     (others.length ? "\nYour teammates (reach them with ask_agent; every agent has its own workspace, so share files with send_file): " +
       others.map(x => x.name + (x.role ? " (" + x.role.split("\n")[0].slice(0, 80) + ")" : "")).join("; ") + ". You stay responsible for the final answer to the user." : "");
-  return S.system + who + toolPrompt(agent) + studioNote(agent) + computerNote() + (isBridge()
+  return S.system + who + CONTINUE_NOTE + toolPrompt(agent) + studioNote(agent) + computerNote() + (isBridge()
     ? "\n\nEnvironment: real Linux shell in your own workspace folder. Compilers depend on the machine; run `which gcc` if unsure."
     : "\n\nEnvironment: a simulated shell in a browser with NO compilers. Real execution exists only for Python and JavaScript, so use those to build and test, and tell the user when a language needs the Linux bridge (Settings).");
 }
@@ -1201,6 +1261,7 @@ document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?
 async function send() {
   if (busy) { stopped = true; return; }
   if (limitUntil > Date.now()) { showLimit(); return; }
+  autoContinue = null;
   const text = $("input").value.trim(); if (!text && !pending.length) return;
   $("input").value = ""; autosize(); stopped = false; setBusy(true);
   let content = text, shown = text;
@@ -1212,7 +1273,7 @@ async function send() {
       shown = (text ? text + "\n" : "") + "\ud83d\udcce " + up.names.join(", ");
     } catch (e) {
       if (e.rateLimit) handleLimit(e);
-      addUser(text || "(attachments)"); addText(addTurn(), e.rateLimit ? "**Limit hit.** Try again once the limit resets." : "Upload failed: " + e.message, !e.rateLimit);
+      addUser(text || "(attachments)"); e.rateLimit ? addLimitNote(addTurn(), "**Limit hit.** Try again once the limit resets.") : addText(addTurn(), "Upload failed: " + e.message, true);
       pending = []; renderChips(); setBusy(false); return;
     }
     pending = []; renderChips();
@@ -1222,7 +1283,7 @@ async function send() {
   turn.created = new Set(); turn.presented = new Set(); turn.nudged = false;
   turn.startFiles = new Set((await listFilesAny().catch(() => [])).map(fkey));
   try { await loop(turn); } catch (e) {
-    if (e.rateLimit) { handleLimit(e); addText(turn, "**Limit hit.** This chat can continue in " + fmtMs(limitUntil - Date.now()) + ". Your other chats aren\u2019t affected."); }
+    if (e.rateLimit) { handleLimit(e); addLimitNote(turn, "**Limit hit.** This chat can continue in " + fmtMs(limitUntil - Date.now()) + ". Your other chats aren\u2019t affected."); }
     else addText(turn, "Error: " + e.message, true);
   }
   setBusy(false); persist();
@@ -1319,7 +1380,7 @@ function renderAgentsDlg() {
   agents.forEach(a => { const b = document.createElement("button"); b.textContent = a.name; if (a.id === editingId) b.className = "on"; b.onclick = () => { editingId = a.id; renderAgentsDlg(); }; list.appendChild(b); });
   const a = agentById(editingId);
   $("ag_name").value = a.name; $("ag_role").value = a.role; $("ag_endpoint").value = a.endpoint; $("ag_model").value = a.model; $("ag_key").value = a.key;
-  $("ag_pcb").checked = a.tools.pcb !== false; $("ag_video").checked = a.tools.video !== false; $("ag_browser").checked = a.tools.browser !== false;
+  $("ag_pptx").checked = a.tools.pptx !== false; $("ag_pcb").checked = a.tools.pcb !== false; $("ag_video").checked = a.tools.video !== false; $("ag_browser").checked = a.tools.browser !== false;
   const pl = $("ag_plugins"); pl.textContent = "";
   if (!a.plugins.length) pl.textContent = "None yet. An agent can build one with its create_plugin tool.";
   a.plugins.forEach(p => {
@@ -1341,7 +1402,7 @@ $("agSave").onclick = () => {
   if (!name) return alert("Give the agent a name.");
   if (agents.some(x => x.id !== a.id && x.name.toLowerCase() === name.toLowerCase())) return alert("Another agent already uses that name.");
   Object.assign(a, { name, role: $("ag_role").value.trim(), endpoint: $("ag_endpoint").value.trim(), model: $("ag_model").value.trim(), key: $("ag_key").value.trim(),
-    tools: { pcb: $("ag_pcb").checked, video: $("ag_video").checked, browser: $("ag_browser").checked } });
+    tools: { pcb: $("ag_pcb").checked, video: $("ag_video").checked, browser: $("ag_browser").checked, pptx: $("ag_pptx").checked } });
   saveAgents(); syncAgentUI(); renderAgentsDlg();
 };
 $("agDelete").onclick = () => {
@@ -1353,7 +1414,7 @@ $("agDelete").onclick = () => {
 $("agClose").onclick = () => $("agentsDlg").close();
 
 /* ---- teamwork: agents ask each other ---- */
-const BUILTIN = new Set(["bash", "python", "javascript", "write_file", "read_file", "present_files", "web_search", "fetch_url", "screenshot", "mouse_move", "click", "drag", "scroll", "type_text", "press_key", "create_plugin", "delete_plugin", "list_agents", "ask_agent", "send_file", "pcb", "video", "browser"]);
+const BUILTIN = new Set(["bash", "python", "javascript", "write_file", "read_file", "present_files", "web_search", "fetch_url", "screenshot", "mouse_move", "click", "drag", "scroll", "type_text", "press_key", "create_plugin", "delete_plugin", "list_agents", "ask_agent", "send_file", "pcb", "video", "browser", "pptx"]);
 const TOOL_BLOCK = /<tool name="[\s\S]*?(?:<\/tool>|$)/g;
 function listAgents() { return agents.map(a => `- ${a.name}${a.id === agentNow().id ? " (you)" : ""}: ${a.role ? a.role.split("\n")[0].slice(0, 120) : "(no role set)"}`).join("\n"); }
 async function runAgentTask(agent, message) {
@@ -1444,13 +1505,14 @@ function studioNote(agent) {
   if (has("pcb")) parts.push(`PCB EDITOR (tool: pcb). A real board editor that belongs to you; the user watches it in the Studio panel and can drag parts by hand. Units are millimetres, the origin (0,0) is the board's top-left corner, x grows right and y grows down. Workflow: action=new (board size) -> place each part with a ref (R1, U1...), a type and x,y -> connect pins with nets (pins are written REF.PAD, for example R1.1 or U1.8) -> autoroute or route by hand -> drc -> export. Footprints: resistor, capacitor, led, diode (2 pads, 2 mm apart), dipN (pins numbered down the left side, then up the right), soicN, headerN (one column), sot23, or custom with pads='1:0:0,2:2.54:0'. Keep parts inside the board and at least 2.54 mm apart. The autorouter is a simple single-layer one with no collision avoidance, so always run drc and fix what it reports before saying the board is done. There are no copper pours or Gerber files; export gives svg, json or a netlist, then use present_files.`);
   if (has("video")) parts.push(`VIDEO EDITOR (tool: video). A timeline editor that belongs to you; the user can preview and scrub it in the Studio panel. Positions are pixels, x,y is the CENTRE of a clip, times are seconds. Workflow: action=new (size, fps, dur, bg) -> add clips (text, rect, ellipse, image) with start and end times and an anim of fade, slide-left, slide-up or zoom -> info to review -> render. Put later clips on top by adding them later; use \\n for line breaks in text. Rendering records in real time, so it takes as long as the video lasts (maximum 20 seconds, 1920x1080, no audio), and the finished WebM appears in the chat with a download button.`);
   if (has("browser")) parts.push(`BROWSER (tool: browser). Your own personal web browser; the user sees the page you are on in the Studio panel and can also click around in it. ${isBridge() ? "It works through the bridge." : "It needs the bridge, which is not connected right now, so tell the user to switch to Real Linux via bridge.py in Settings if they want you to browse."} Use search to find pages, open to visit a URL, then read the text it returns; links come back numbered, so click with an index. It shows pages as text: no JavaScript runs, and there are no logins, cookies or forms. Prefer it over web_search for anything current, and give the user the URLs you used.`);
-  const missing = [["pcb", "PCB editor"], ["video", "video editor"], ["browser", "browser"]].filter(([k]) => !has(k));
+  if (has("pptx")) parts.push(`SLIDE MAKER (tool: pptx). Builds a real PowerPoint (.pptx) that opens in PowerPoint, Keynote and Google Slides; the user sees every slide in the Studio Slides tab as you build. Slides are 13.333 x 7.5 inches (16:9), positions are inches from the top-left, colours are hex such as E8794A. Workflow: action=new (title, theme) -> add_slide for each slide, using layout title (opening slide), content (title plus bullets), twocol (two bullet columns), section (divider) or blank -> add_text, add_shape or add_image where a slide needs more -> info to review -> export, which gives the user a download card. Plan the whole deck first: a clear title slide, one idea per slide, at most six short bullets per slide, and a closing slide. Images must be PNG, JPEG or GIF. Speaker notes, charts and animations are not supported.`);
+  const missing = [["pcb", "PCB editor"], ["video", "video editor"], ["browser", "browser"], ["pptx", "slide maker"]].filter(([k]) => !has(k));
   if (missing.length) {
     const mates = agents.filter(a => a.id !== agent.id);
     parts.push(`You do not have the ${missing.map(m => m[1]).join(", ")}.` + (mates.length ? " If the user needs " + (missing.length > 1 ? "one of those" : "it") + ", check list_agents and ask a teammate who has it." : ""));
   }
   if (!parts.length) return "";
-  return "\n\nSTUDIO\nYour Studio is a set of tools only you control (each agent has its own copies and teammates cannot see yours unless you export a file and send_file it). Use them whenever the task calls for them: circuits and boards, videos and animations, or research on the web. Describe what you built in plain words afterwards.\n\n" + parts.join("\n\n");
+  return "\n\nSTUDIO\nYour Studio is a set of tools only you control (each agent has its own copies and teammates cannot see yours unless you export a file and send_file it). Use them whenever the task calls for them: circuits and boards, videos and animations, presentations, or research on the web. Describe what you built in plain words afterwards.\n\n" + parts.join("\n\n");
 }
 
 /* ---- the tool list that is specific to an agent ---- */
@@ -1469,6 +1531,7 @@ function extraTools(agent) {
   if (agent.tools?.pcb !== false) T.push({ name: "pcb", description: "Your own PCB editor (units mm, the user sees it in Studio). action=new(w,h) | place(ref,type,value,x,y,rot) with type resistor|capacitor|led|diode|dipN|soicN|headerN|sot23|custom(pads='1:0:0,2:2.54:0') | move(ref,x,y,rot) | remove(ref) | connect(net,pins='R1.1,U1.3') | route(net,points='x,y;x,y',layer=F|B,width) | autoroute | drc | info | export(format=svg|json|netlist,path) writes a file you can present.", parameters: P(PCB_PARAMS, ["action"]) });
   if (agent.tools?.video !== false) T.push({ name: "video", description: "Your own video editor. action=new(w,h,fps,dur,bg) | add(type=text|rect|ellipse|image,start,end,x,y,w,h,text,size,color,fill,anim=none|fade|slide-left|slide-up|zoom,opacity,src) returns an id (x,y is the centre in pixels) | edit(id,...) | remove(id) | info | render(name) records a .webm in real time (max 20 s) and shows it to the user.", parameters: P(VIDEO_PARAMS, ["action"]) });
   if (agent.tools?.browser !== false) T.push({ name: "browser", description: "Your own personal web browser (needs the bridge). action=open(url) | search(query) | read | links | click(index) opens link number index | back | forward. Pages come back as text with numbered links.", parameters: P(["action", "url", "query", "index"], ["action"]) });
+  if (agent.tools?.pptx !== false) T.push({ name: "pptx", description: "Your own PowerPoint maker; it builds a real .pptx. action=new(title,theme=light|dark|blue|green|warm) | add_slide(layout=title|content|twocol|section|blank, title, subtitle, bullets, bullets2, bg) bullets are separated by | or new lines | add_text(slide,text,x,y,w,h,size,color,bold,align) | add_bullets(slide,bullets,x,y,w,h,size) | add_shape(slide,type=rect|ellipse,x,y,w,h,fill) | add_image(slide,src=data:image/png;base64,... or path=workspace file with the bridge,x,y,w,h) | remove_element(slide,index) | set_bg(slide,bg) | remove_slide(slide) | move_slide(slide,to) | info | export(name) shows a download card. Positions are inches on a 13.333 x 7.5 slide; colours are hex like E8794A.", parameters: P(PPTX_PARAMS, ["action"]) });
   for (const pl of agent.plugins || []) T.push({ name: pl.name, description: "[your plugin] " + (pl.description || ""), parameters: P(pl.params) });
   return T;
 }
@@ -1477,12 +1540,12 @@ function extraTools(agent) {
 const newPcb = (w = 50, h = 40) => ({ w, h, parts: [], nets: {}, tracks: [] });
 const newVideo = (w = 1280, h = 720, fps = 30, dur = 5, bg = "#111111") => ({ w, h, fps, dur, bg, clips: [], seq: 0 });
 let studio = {}, studioRT = {}, studioTab = "pcb", studioAgentId = null;
-const getStudio = agent => (studio[agent.id] ||= { pcb: newPcb(), video: newVideo(), browser: { url: "", title: "", text: "", links: [], hist: [], idx: -1 } });
+const getStudio = agent => { const s = (studio[agent.id] ||= { pcb: newPcb(), video: newVideo(), browser: { url: "", title: "", text: "", links: [], hist: [], idx: -1 } }); s.deck ||= newDeck(); return s; };
 const getRT = agent => (studioRT[agent.id] ||= { html: "", imgs: {}, last: null });
 const stAgent = () => agentById(studioAgentId || leadId);
 function studioForSave() {
   const out = {};
-  for (const [id, s] of Object.entries(studio)) out[id] = { pcb: s.pcb, video: s.video, browser: { ...s.browser, text: String(s.browser.text || "").slice(0, 20000) } };
+  for (const [id, s] of Object.entries(studio)) out[id] = { pcb: s.pcb, video: s.video, deck: s.deck, browser: { ...s.browser, text: String(s.browser.text || "").slice(0, 20000) } };
   return out;
 }
 function studioChanged(tab) {
@@ -1492,12 +1555,12 @@ function studioChanged(tab) {
 }
 function renderStudio() {
   document.querySelectorAll("#studio .tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === studioTab));
-  for (const t of ["pcb", "video", "browser"]) $("pane-" + t).hidden = t !== studioTab;
+  for (const t of ["pcb", "video", "browser", "slides"]) $("pane-" + t).hidden = t !== studioTab;
   if (!$("studio").classList.contains("open")) return;
-  if (studioTab === "pcb") renderPcb(); else if (studioTab === "video") renderVideoPane(); else renderBrowserPane();
+  if (studioTab === "pcb") renderPcb(); else if (studioTab === "video") renderVideoPane(); else if (studioTab === "slides") renderSlidesPane(); else renderBrowserPane();
 }
 $("studioBtn").onclick = () => { $("studio").classList.add("open"); $("studioBtn").dataset.dot = ""; studioAgentId = leadId; $("stAgent").value = leadId; renderStudio(); };
-$("stClose").onclick = () => $("studio").classList.remove("open");
+$("stClose").onclick = () => $("studio").classList.remove("open", "auto");
 $("stAgent").onchange = () => { studioAgentId = $("stAgent").value; renderStudio(); };
 document.querySelectorAll("#studio .tabs button").forEach(b => b.onclick = () => { studioTab = b.dataset.tab; renderStudio(); });
 const dlBlob = (name, data, type) => { const u = URL.createObjectURL(new Blob([data], { type: type || "text/plain" })), a = document.createElement("a"); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
@@ -1779,6 +1842,10 @@ function parsePage(res) {
   // a safe copy to show: no scripts, frames, forms handlers or inline events
   doc.querySelectorAll("script,iframe,object,embed,meta,base,noscript").forEach(n => n.remove());
   doc.querySelectorAll("*").forEach(n => { for (const at of [...n.attributes]) { if (/^on/i.test(at.name)) n.removeAttribute(at.name); else if (/^(href|src|action)$/i.test(at.name)) { const u = abs(at.value); if (u && /^https?:/.test(u)) n.setAttribute(at.name, u); else if (at.name !== "href") n.removeAttribute(at.name); } } });
+  const fixUnits = t => String(t).replace(/(\d+(?:\.\d+)?)\s*(vw|vh|vmin|vmax)\b/gi, "$1%");   // viewport units would point at the whole window
+  doc.querySelectorAll("style").forEach(n => { n.textContent = fixUnits(n.textContent); });
+  doc.querySelectorAll("[style]").forEach(n => n.setAttribute("style", fixUnits(n.getAttribute("style"))));
+  doc.querySelectorAll("video,audio").forEach(n => { n.removeAttribute("autoplay"); });
   const styles = [...doc.querySelectorAll("style,link[rel=stylesheet]")].map(n => n.outerHTML).join("");
   return { title, text, links: links.slice(0, 80), html: styles + (doc.body ? doc.body.innerHTML : "") };
 }
@@ -1813,15 +1880,58 @@ async function browserGo(agent, url, isSearch) {
   Object.assign(b, { url: page.url, title: page.title, text: page.text, links: page.links }); rt.html = page.html; rt.pages = rt.pages || {}; rt.pages[page.url] = page;
   studioChanged("browser"); return b;
 }
+let brTypeTimer = null;
+function typeAddr(url) {
+  clearInterval(brTypeTimer); const el = $("brUrl"); let i = 0; const step = Math.max(1, Math.ceil(url.length / 24));
+  brTypeTimer = setInterval(() => { i += step; el.value = url.slice(0, i); if (i >= url.length) clearInterval(brTypeTimer); }, 26);
+}
+/* the browser slides in from the side as soon as an agent reaches for it */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function curTo(x, y) { const c = $("aiCur"); c.hidden = false; c.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; }
+function relPoint(el, fx = 0.5, fy = 0.5, maxX = Infinity) { const st = $("brStage").getBoundingClientRect(), r = el.getBoundingClientRect(); return [r.left - st.left + Math.min(r.width * fx, maxX), r.top - st.top + r.height * fy]; }
+async function curClick() { const c = $("aiCur"); c.classList.remove("click"); void c.offsetWidth; c.classList.add("click"); await sleep(380); }
+async function aiClickLink(href) {
+  const root = $("brHost").shadowRoot, el = root && [...root.querySelectorAll("a[href]")].find(x => x.href === href);
+  if (el) {
+    el.scrollIntoView({ block: "center", inline: "nearest" }); await sleep(140);
+    curTo(...relPoint(el, 0.3, 0.5, 90)); await sleep(620);
+    const old = el.style.outline; el.style.outline = "2px solid #e8794a"; await curClick(); el.style.outline = old;
+  } else { curTo(...relPoint($("brHost"), 0.5, 0.4)); await sleep(520); await curClick(); }
+}
+/* the browser slides in from the side as soon as an agent reaches for it, and its cursor is visible */
+async function showBrowser(agent, url, label) {
+  const wasOpen = $("studio").classList.contains("open");
+  studioTab = "browser"; studioAgentId = agent.id;
+  $("studio").classList.add("auto", "open"); $("studioBtn").dataset.dot = "";
+  $("stAgent").value = agent.id; renderStudio();
+  $("brBar").classList.add("on"); $("brWho").textContent = agent.name + " is browsing" + (label ? ": " + String(label).slice(0, 60) : "") + "…";
+  const cur = $("aiCur"); cur.querySelector(".lbl").textContent = agent.name;
+  if (!wasOpen) await sleep(480);                       // wait for the panel to finish sliding in
+  if (url) {                                            // the cursor walks to the address bar, types, then presses Go
+    curTo(...relPoint($("brUrl"), 0.25, 0.5, 140)); await sleep(560);
+    typeAddr(url); await sleep(660);
+    curTo(...relPoint($("brGo"))); await sleep(560); await curClick();
+  } else if (cur.hidden) curTo(...relPoint($("brHost"), 0.5, 0.35));
+}
+function browserDone() {
+  clearInterval(brTypeTimer); $("brBar").classList.remove("on"); $("brWho").textContent = "";
+  const h = $("brHost"); h.classList.remove("fresh"); void h.offsetWidth; h.classList.add("fresh");
+  if ($("studio").classList.contains("open")) renderBrowserPane();
+}
 async function browserAction(a) {
   const me = agentNow(); if (me.tools?.browser === false) return "Error: you do not have the browser.";
   const b = getStudio(me).browser, act = String(a.action || "read").toLowerCase();
+  { let url = "", label = act;
+    if (act === "open") { url = String(a.url ?? "").trim(); label = url; }
+    else if (act === "search") { url = String(a.query ?? "").trim(); label = "searching for " + url; }
+    else if (act === "click") { const l = b.links[num(a.index, 0) - 1]; url = l?.href || ""; label = l?.text || "a link"; }
+    await showBrowser(me, url, label); }
   try {
     if (act === "open") { if (!a.url) return "Error: url is required"; await browserGo(me, String(a.url).trim()); return brOut(b); }
     if (act === "search") { if (!a.query) return "Error: query is required"; await browserGo(me, String(a.query).trim(), true); return brOut(b); }
     if (act === "read") return b.url ? brOut(b) : "The browser has no page open yet. Use open or search.";
     if (act === "links") return b.links.length ? b.links.map((l, i) => `[${i + 1}] ${l.text} -> ${l.href}`).join("\n") : "(no links on this page)";
-    if (act === "click") { const l = b.links[num(a.index, 0) - 1]; if (!l) return "Error: no link with that index. Use links to see them."; await browserGo(me, l.href); return brOut(b); }
+    if (act === "click") { const l = b.links[num(a.index, 0) - 1]; if (!l) return "Error: no link with that index. Use links to see them."; await aiClickLink(l.href); await browserGo(me, l.href); return brOut(b); }
     if (act === "back" || act === "forward") {
       const i = b.idx + (act === "back" ? -1 : 1); if (i < 0 || i >= b.hist.length) return `Error: nothing to go ${act} to.`;
       const u = b.hist[i], pg = getRT(me).pages?.[u]; b.idx = i;
@@ -1831,13 +1941,14 @@ async function browserAction(a) {
     }
     return `Error: unknown browser action "${a.action}".`;
   } catch (e) { return "Error: " + e.message; }
+  finally { browserDone(); }
 }
 function renderBrowserPane() {
   const ag = stAgent(), b = getStudio(ag).browser, rt = getRT(ag), host = $("brHost");
   $("brUrl").value = b.url || "";
   if (!host.shadowRoot) host.attachShadow({ mode: "open" });
   const root = host.shadowRoot;
-  const base = "<style>:host{display:block}.pg{background:#fff;color:#111;font:15px/1.5 system-ui,sans-serif;padding:12px;overflow:auto}img,video{max-width:100%;height:auto}a{color:#1a5fb4}</style>";
+  const base = "<style>:host{display:block;contain:layout paint}.pg{position:relative;transform:translateZ(0);background:#fff;color:#111;font:15px/1.5 system-ui,sans-serif;padding:12px;overflow:auto;min-height:200px}img,video,table,iframe{max-width:100%;height:auto}a{color:#1a5fb4}</style>";
   if (rt.html) root.innerHTML = base + '<div class="pg">' + rt.html + "</div>";
   else if (b.text) root.innerHTML = base + '<div class="pg"><h3>' + esc(b.title) + '</h3><pre style="white-space:pre-wrap">' + esc(b.text) + "</pre></div>";
   else root.innerHTML = base + '<div class="pg" style="color:#666">This agent has not opened a page yet.</div>';
@@ -1878,12 +1989,216 @@ $("donateBtn").onclick = () => {
   $("donateDlg").showModal();
 };
 $("dnClose").onclick = () => $("donateDlg").close();
-const BRIDGE_PY = "#!/usr/bin/env python3\n\"\"\"\nHelm bridge for chat-agent.html: lets the chat agent run real shell commands\n(gcc, make, cargo, pytest, ...) in a workspace folder.\n\nRun it from a terminal (do not double-click, or the window may close on errors):\n\n    python3 bridge.py                 # http://127.0.0.1:8765\n    python3 bridge.py --port 9000 --token mysecret\n\nOn first run it creates bridge_token.txt next to this script so the token stays\nthe same on later runs. Paste the URL and token into chat-agent.html > Settings.\n\nWARNING: this executes whatever the model asks for. Run it in a container or VM:\n\n    docker run --rm -it -p 127.0.0.1:8765:8765 -v \"$PWD\":/app -w /app python:3.12 \\\n      bash -c \"apt-get update -qq && apt-get install -y -qq build-essential && \\\n               python bridge.py --host 0.0.0.0 --token mysecret\"\n\nCOMPUTER CONTROL (optional, see/click/type on this PC):\n\n    pip install pyautogui pillow\n    python3 bridge.py --computer\n\nThis lets the agent take screenshots and move the mouse and keyboard of the\nmachine running this script. It must run directly on your PC (not in Docker),\nso shell commands also run on your real machine. Slam the mouse into a screen\ncorner to abort (pyautogui failsafe), or press Ctrl+C here.\n\nShell/file features use the standard library only.\n\"\"\"\nimport argparse, base64, io, ipaddress, json, os, pathlib, re, secrets, socket, subprocess, sys, threading, traceback\nimport urllib.error, urllib.parse, urllib.request\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nHERE = pathlib.Path(__file__).resolve().parent\n\n\ndef parse_args():\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--host\", default=\"127.0.0.1\")\n    ap.add_argument(\"--port\", type=int, default=8765)\n    ap.add_argument(\"--dir\", default=str(HERE / \"workspace\"))\n    ap.add_argument(\"--token\", default=None)\n    ap.add_argument(\"--computer\", action=\"store_true\", help=\"enable screenshot/mouse/keyboard control\")\n    ap.add_argument(\"--allow-private\", action=\"store_true\", help=\"let the /fetch browser reach localhost and private networks\")\n    return ap.parse_args()\n\n\ndef get_token(given):\n    if given:\n        return given\n    f = HERE / \"bridge_token.txt\"\n    try:\n        if f.exists() and f.read_text().strip():\n            return f.read_text().strip()\n        t = secrets.token_urlsafe(12)\n        f.write_text(t)\n        return t\n    except OSError:\n        return secrets.token_urlsafe(12)\n\n\nCOMP = {\"sx\": 1.0, \"sy\": 1.0}\nCOMP_LOCK = threading.Lock()\n\n\ndef _pg():\n    try:\n        import pyautogui\n    except ImportError:\n        raise RuntimeError(\"Computer control needs: pip install pyautogui pillow\")\n    pyautogui.PAUSE = 0.25\n    return pyautogui\n\n\ndef take_screenshot(grid=True, width=1280):\n    pg = _pg()\n    from PIL import Image, ImageDraw, ImageFont\n    img = pg.screenshot().convert(\"RGB\")\n    sw, sh = pg.size()\n    w = min(width, img.width)\n    h = round(img.height * w / img.width)\n    if w != img.width:\n        img = img.resize((w, h))\n    COMP[\"sx\"], COMP[\"sy\"] = sw / w, sh / h   # screen px per screenshot px\n    if grid:\n        d = ImageDraw.Draw(img, \"RGBA\")\n        try:\n            font = ImageFont.load_default(size=13)\n        except TypeError:\n            font = ImageFont.load_default()\n        step = 160\n        for x in range(0, w, step):\n            d.line([(x, 0), (x, h)], fill=(255, 0, 0, 80))\n        for y in range(0, h, step):\n            d.line([(0, y), (w, y)], fill=(255, 0, 0, 80))\n        for x in range(0, w, step):\n            for y in range(0, h, step):\n                label = f\"{x},{y}\"\n                box = d.textbbox((x + 3, y + 2), label, font=font)\n                d.rectangle(box, fill=(255, 255, 255, 190))\n                d.text((x + 3, y + 2), label, fill=(200, 0, 0, 255), font=font)\n    buf = io.BytesIO()\n    img.save(buf, \"JPEG\", quality=72)\n    return {\"image\": base64.b64encode(buf.getvalue()).decode(), \"width\": w, \"height\": h}\n\n\ndef computer_action(b):\n    pg = _pg()\n    a = b.get(\"action\")\n    W, H = pg.size()\n\n    def pt(xk=\"x\", yk=\"y\"):\n        return (min(max(int(float(b[xk]) * COMP[\"sx\"]), 0), W - 1),\n                min(max(int(float(b[yk]) * COMP[\"sy\"]), 0), H - 1))\n\n    if a == \"move\":\n        x, y = pt(); pg.moveTo(x, y, duration=0.3)\n        return f\"Moved cursor to ({b['x']}, {b['y']})\"\n    if a == \"click\":\n        x, y = pt()\n        pg.click(x, y, clicks=int(b.get(\"clicks\", 1)), button=b.get(\"button\", \"left\"))\n        return f\"Clicked {b.get('button', 'left')} x{b.get('clicks', 1)} at ({b['x']}, {b['y']})\"\n    if a == \"drag\":\n        x1, y1 = pt(\"x\", \"y\"); x2, y2 = pt(\"x2\", \"y2\")\n        pg.moveTo(x1, y1, duration=0.2); pg.dragTo(x2, y2, duration=0.5, button=\"left\")\n        return f\"Dragged from ({b['x']}, {b['y']}) to ({b['x2']}, {b['y2']})\"\n    if a == \"scroll\":\n        pg.scroll(int(b[\"amount\"]))\n        return f\"Scrolled {b['amount']}\"\n    if a == \"type\":\n        text = str(b[\"text\"])\n        if not text.isascii():\n            try:\n                import pyperclip\n                pyperclip.copy(text)\n                pg.hotkey(\"command\" if sys.platform == \"darwin\" else \"ctrl\", \"v\")\n                return f\"Pasted {len(text)} characters\"\n            except ImportError:\n                pass\n        pg.write(text, interval=0.02)\n        return f\"Typed {len(text)} characters\"\n    if a == \"key\":\n        keys = [k.strip().lower() for k in str(b[\"keys\"]).split(\"+\") if k.strip()]\n        pg.hotkey(*keys) if len(keys) > 1 else pg.press(keys[0])\n        return \"Pressed \" + \"+\".join(keys)\n    raise ValueError(\"unknown action \" + str(a))\n\n\nALLOW_PRIVATE = {\"on\": False}\n\n\ndef check_public(url):\n    u = urllib.parse.urlparse(url)\n    if u.scheme not in (\"http\", \"https\") or not u.hostname:\n        raise ValueError(\"only http and https URLs are allowed\")\n    if ALLOW_PRIVATE[\"on\"]:\n        return\n    for info in socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == \"https\" else 80)):\n        ip = ipaddress.ip_address(info[4][0])\n        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:\n            raise ValueError(\"blocked: that address is on a private network (start the bridge with --allow-private to allow it)\")\n\n\nclass GuardRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        check_public(newurl)\n        return super().redirect_request(req, fp, code, msg, headers, newurl)\n\n\ndef fetch_page(url, max_bytes=2_000_000):\n    check_public(url)\n    opener = urllib.request.build_opener(GuardRedirect)\n    req = urllib.request.Request(url, headers={\n        \"User-Agent\": \"Mozilla/5.0 (compatible; HelmBrowser/1.0)\",\n        \"Accept\": \"text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5\",\n        \"Accept-Language\": \"en\"})\n    try:\n        r = opener.open(req, timeout=20)\n        status = r.status\n    except urllib.error.HTTPError as e:\n        r, status = e, e.code\n    data = r.read(max_bytes)\n    ctype = r.headers.get(\"Content-Type\", \"\")\n    m = re.search(r\"charset=([\\w-]+)\", ctype, re.I)\n    text = \"\"\n    if ctype.startswith(\"text/\") or \"html\" in ctype or \"xml\" in ctype or \"json\" in ctype or not ctype:\n        text = data.decode(m.group(1) if m else \"utf-8\", errors=\"replace\")\n    return {\"status\": status, \"url\": r.geturl(), \"content_type\": ctype, \"text\": text}\n\n\ndef make_handler(root, token, computer=False):\n    def ws_root(handler):\n        \"\"\"Each agent gets its own folder: workspace/agents/<name>. The X-Workspace header selects it.\"\"\"\n        name = (handler.headers.get(\"X-Workspace\") or \"\").strip()\n        if not name:\n            return root\n        if not re.fullmatch(r\"[A-Za-z0-9_-]{1,40}\", name):\n            raise ValueError(\"bad workspace name\")\n        d = root / \"agents\" / name\n        d.mkdir(parents=True, exist_ok=True)\n        return d\n\n    def safe(base, rel):\n        p = (base / rel).resolve()\n        if p != base and base not in p.parents:\n            raise ValueError(\"path escapes workspace\")\n        return p\n\n    class H(BaseHTTPRequestHandler):\n        def _send(self, code, obj):\n            data = json.dumps(obj).encode()\n            self.send_response(code)\n            self.send_header(\"Content-Type\", \"application/json\")\n            self.send_header(\"Access-Control-Allow-Origin\", \"*\")\n            self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type, Authorization, X-Workspace\")\n            self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n            self.send_header(\"Content-Length\", str(len(data)))\n            self.end_headers()\n            self.wfile.write(data)\n\n        def do_OPTIONS(self):\n            self._send(204, {})\n\n        def _auth(self):\n            if self.headers.get(\"Authorization\") != \"Bearer \" + token:\n                self._send(401, {\"error\": \"bad token\"})\n                return False\n            return True\n\n        def do_GET(self):\n            if not self._auth():\n                return\n            if self.path == \"/files\":\n                try:\n                    base = ws_root(self)\n                except ValueError as e:\n                    return self._send(400, {\"error\": str(e)})\n                out = []\n                for dp, dn, fn in os.walk(base):\n                    dn[:] = [d for d in dn if not d.startswith(\".\") and d not in (\"node_modules\", \"target\", \"__pycache__\")\n                             and not (base == root and pathlib.Path(dp) == root and d == \"agents\")]\n                    out += [pathlib.Path(dp, f).relative_to(base).as_posix() for f in fn]\n                return self._send(200, {\"files\": sorted(out)[:500]})\n            self._send(404, {\"error\": \"not found\"})\n\n        def do_POST(self):\n            if not self._auth():\n                return\n            try:\n                body = json.loads(self.rfile.read(int(self.headers.get(\"Content-Length\", 0))) or b\"{}\")\n                base = ws_root(self)\n                if self.path == \"/fetch\":\n                    try:\n                        return self._send(200, fetch_page(body[\"url\"]))\n                    except Exception as e:\n                        return self._send(502, {\"error\": str(e)})\n                if self.path == \"/exec\":\n                    try:\n                        p = subprocess.run(body[\"command\"], shell=True, cwd=base, capture_output=True,\n                                           timeout=min(int(body.get(\"timeout\", 60)), 300))\n                        out = (p.stdout + p.stderr).decode(errors=\"replace\")[-10000:]\n                        return self._send(200, {\"output\": out, \"exit_code\": p.returncode})\n                    except subprocess.TimeoutExpired:\n                        return self._send(200, {\"output\": \"Error: command timed out\", \"exit_code\": 124})\n                if self.path == \"/write\":\n                    p = safe(base, body[\"path\"])\n                    p.parent.mkdir(parents=True, exist_ok=True)\n                    if \"b64\" in body:\n                        p.write_bytes(base64.b64decode(body[\"b64\"]))\n                    else:\n                        p.write_text(body[\"content\"])\n                    return self._send(200, {\"ok\": True})\n                if self.path in (\"/screenshot\", \"/computer\"):\n                    if not computer:\n                        return self._send(403, {\"error\": \"Computer control is disabled. Start bridge.py with --computer\"})\n                    with COMP_LOCK:\n                        if self.path == \"/screenshot\":\n                            return self._send(200, take_screenshot(body.get(\"grid\", True)))\n                        return self._send(200, {\"message\": computer_action(body)})\n                if self.path == \"/read\":\n                    return self._send(200, {\"content\": safe(base, body[\"path\"]).read_text(errors=\"replace\")})\n                self._send(404, {\"error\": \"not found\"})\n            except Exception as e:\n                self._send(400, {\"error\": str(e)})\n\n        def log_message(self, fmt, *a):\n            print(\"  \" + self.command, self.path)\n\n    return H\n\n\ndef main():\n    args = parse_args()\n    root = pathlib.Path(args.dir).resolve()\n    root.mkdir(parents=True, exist_ok=True)\n    token = get_token(args.token)\n    ALLOW_PRIVATE[\"on\"] = args.allow_private\n    handler = make_handler(root, token, args.computer)\n\n    server = None\n    for port in range(args.port, args.port + 11):\n        try:\n            server = ThreadingHTTPServer((args.host, port), handler)\n            break\n        except OSError as e:\n            print(f\"Port {port} unavailable ({e}), trying the next one...\")\n    if server is None:\n        raise SystemExit(\"Could not find a free port. Use --port to pick another.\")\n\n    print(\"=\" * 56)\n    print(\" Helm bridge is running. Leave this window open.\")\n    print(f\" Workspace : {root}\")\n    print(f\" URL       : http://{args.host}:{server.server_address[1]}\")\n    print(f\" Token     : {token}\")\n    print(\" Computer control: \" + (\"ENABLED (agent can see and control this PC)\" if args.computer else \"off (start with --computer to enable)\"))\n    print(\" Agent browser: \" + (\"can reach private networks (--allow-private)\" if args.allow_private else \"public websites only\"))\n    print(\" Each agent gets its own folder under workspace/agents/\")\n    print(\" Paste the URL and token into chat-agent.html > Settings.\")\n    print(\" Press Ctrl+C to stop.\")\n    print(\"=\" * 56)\n    server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")\n    except BaseException:\n        traceback.print_exc()\n        print(\"\\nThe bridge crashed (details above).\")\n        try:\n            input(\"Press Enter to close...\")\n        except Exception:\n            pass\n        sys.exit(1)\n";
+const BRIDGE_PY = "#!/usr/bin/env python3\n\"\"\"\nHelm bridge for chat-agent.html: lets the chat agent run real shell commands\n(gcc, make, cargo, pytest, ...) in a workspace folder.\n\nRun it from a terminal (do not double-click, or the window may close on errors):\n\n    python3 bridge.py                 # http://127.0.0.1:8765\n    python3 bridge.py --port 9000 --token mysecret\n\nOn first run it creates bridge_token.txt next to this script so the token stays\nthe same on later runs. Paste the URL and token into chat-agent.html > Settings.\n\nWARNING: this executes whatever the model asks for. Run it in a container or VM:\n\n    docker run --rm -it -p 127.0.0.1:8765:8765 -v \"$PWD\":/app -w /app python:3.12 \\\n      bash -c \"apt-get update -qq && apt-get install -y -qq build-essential && \\\n               python bridge.py --host 0.0.0.0 --token mysecret\"\n\nCOMPUTER CONTROL (optional, see/click/type on this PC):\n\n    pip install pyautogui pillow\n    python3 bridge.py --computer\n\nThis lets the agent take screenshots and move the mouse and keyboard of the\nmachine running this script. It must run directly on your PC (not in Docker),\nso shell commands also run on your real machine. Slam the mouse into a screen\ncorner to abort (pyautogui failsafe), or press Ctrl+C here.\n\nShell/file features use the standard library only.\n\"\"\"\nimport argparse, base64, io, ipaddress, json, os, pathlib, re, secrets, socket, subprocess, sys, threading, traceback\nimport urllib.error, urllib.parse, urllib.request\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nHERE = pathlib.Path(__file__).resolve().parent\n\n\ndef parse_args():\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--host\", default=\"127.0.0.1\")\n    ap.add_argument(\"--port\", type=int, default=8765)\n    ap.add_argument(\"--dir\", default=str(HERE / \"workspace\"))\n    ap.add_argument(\"--token\", default=None)\n    ap.add_argument(\"--computer\", action=\"store_true\", help=\"enable screenshot/mouse/keyboard control\")\n    ap.add_argument(\"--allow-private\", action=\"store_true\", help=\"let the /fetch browser reach localhost and private networks\")\n    return ap.parse_args()\n\n\ndef get_token(given):\n    if given:\n        return given\n    f = HERE / \"bridge_token.txt\"\n    try:\n        if f.exists() and f.read_text().strip():\n            return f.read_text().strip()\n        t = secrets.token_urlsafe(12)\n        f.write_text(t)\n        return t\n    except OSError:\n        return secrets.token_urlsafe(12)\n\n\nCOMP = {\"sx\": 1.0, \"sy\": 1.0}\nCOMP_LOCK = threading.Lock()\n\n\ndef _pg():\n    try:\n        import pyautogui\n    except ImportError:\n        raise RuntimeError(\"Computer control needs: pip install pyautogui pillow\")\n    pyautogui.PAUSE = 0.25\n    return pyautogui\n\n\ndef take_screenshot(grid=True, width=1280):\n    pg = _pg()\n    from PIL import Image, ImageDraw, ImageFont\n    img = pg.screenshot().convert(\"RGB\")\n    sw, sh = pg.size()\n    w = min(width, img.width)\n    h = round(img.height * w / img.width)\n    if w != img.width:\n        img = img.resize((w, h))\n    COMP[\"sx\"], COMP[\"sy\"] = sw / w, sh / h   # screen px per screenshot px\n    if grid:\n        d = ImageDraw.Draw(img, \"RGBA\")\n        try:\n            font = ImageFont.load_default(size=13)\n        except TypeError:\n            font = ImageFont.load_default()\n        step = 160\n        for x in range(0, w, step):\n            d.line([(x, 0), (x, h)], fill=(255, 0, 0, 80))\n        for y in range(0, h, step):\n            d.line([(0, y), (w, y)], fill=(255, 0, 0, 80))\n        for x in range(0, w, step):\n            for y in range(0, h, step):\n                label = f\"{x},{y}\"\n                box = d.textbbox((x + 3, y + 2), label, font=font)\n                d.rectangle(box, fill=(255, 255, 255, 190))\n                d.text((x + 3, y + 2), label, fill=(200, 0, 0, 255), font=font)\n    try:\n        mx, my = pg.position()\n        cx, cy = mx / COMP[\"sx\"], my / COMP[\"sy\"]\n        d = ImageDraw.Draw(img, \"RGBA\")\n        d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], outline=(230, 40, 40, 255), width=3)\n        arrow = [(0, 0), (0, 19), (5, 14.5), (8.5, 22), (11.5, 20.5), (8, 13.5), (14, 13.5)]\n        d.polygon([(cx + x, cy + y) for x, y in arrow], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255))\n    except Exception:\n        pass\n    buf = io.BytesIO()\n    img.save(buf, \"JPEG\", quality=72)\n    return {\"image\": base64.b64encode(buf.getvalue()).decode(), \"width\": w, \"height\": h}\n\n\ndef computer_action(b):\n    pg = _pg()\n    a = b.get(\"action\")\n    W, H = pg.size()\n\n    def pt(xk=\"x\", yk=\"y\"):\n        return (min(max(int(float(b[xk]) * COMP[\"sx\"]), 0), W - 1),\n                min(max(int(float(b[yk]) * COMP[\"sy\"]), 0), H - 1))\n\n    if a == \"move\":\n        x, y = pt(); pg.moveTo(x, y, duration=0.3)\n        return f\"Moved cursor to ({b['x']}, {b['y']})\"\n    if a == \"click\":\n        x, y = pt()\n        pg.click(x, y, clicks=int(b.get(\"clicks\", 1)), button=b.get(\"button\", \"left\"))\n        return f\"Clicked {b.get('button', 'left')} x{b.get('clicks', 1)} at ({b['x']}, {b['y']})\"\n    if a == \"drag\":\n        x1, y1 = pt(\"x\", \"y\"); x2, y2 = pt(\"x2\", \"y2\")\n        pg.moveTo(x1, y1, duration=0.2); pg.dragTo(x2, y2, duration=0.5, button=\"left\")\n        return f\"Dragged from ({b['x']}, {b['y']}) to ({b['x2']}, {b['y2']})\"\n    if a == \"scroll\":\n        pg.scroll(int(b[\"amount\"]))\n        return f\"Scrolled {b['amount']}\"\n    if a == \"type\":\n        text = str(b[\"text\"])\n        if not text.isascii():\n            try:\n                import pyperclip\n                pyperclip.copy(text)\n                pg.hotkey(\"command\" if sys.platform == \"darwin\" else \"ctrl\", \"v\")\n                return f\"Pasted {len(text)} characters\"\n            except ImportError:\n                pass\n        pg.write(text, interval=0.02)\n        return f\"Typed {len(text)} characters\"\n    if a == \"key\":\n        keys = [k.strip().lower() for k in str(b[\"keys\"]).split(\"+\") if k.strip()]\n        pg.hotkey(*keys) if len(keys) > 1 else pg.press(keys[0])\n        return \"Pressed \" + \"+\".join(keys)\n    raise ValueError(\"unknown action \" + str(a))\n\n\nALLOW_PRIVATE = {\"on\": False}\n\n\ndef check_public(url):\n    u = urllib.parse.urlparse(url)\n    if u.scheme not in (\"http\", \"https\") or not u.hostname:\n        raise ValueError(\"only http and https URLs are allowed\")\n    if ALLOW_PRIVATE[\"on\"]:\n        return\n    for info in socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == \"https\" else 80)):\n        ip = ipaddress.ip_address(info[4][0])\n        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:\n            raise ValueError(\"blocked: that address is on a private network (start the bridge with --allow-private to allow it)\")\n\n\nclass GuardRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        check_public(newurl)\n        return super().redirect_request(req, fp, code, msg, headers, newurl)\n\n\ndef fetch_page(url, max_bytes=2_000_000):\n    check_public(url)\n    opener = urllib.request.build_opener(GuardRedirect)\n    req = urllib.request.Request(url, headers={\n        \"User-Agent\": \"Mozilla/5.0 (compatible; HelmBrowser/1.0)\",\n        \"Accept\": \"text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5\",\n        \"Accept-Language\": \"en\"})\n    try:\n        r = opener.open(req, timeout=20)\n        status = r.status\n    except urllib.error.HTTPError as e:\n        r, status = e, e.code\n    data = r.read(max_bytes)\n    ctype = r.headers.get(\"Content-Type\", \"\")\n    m = re.search(r\"charset=([\\w-]+)\", ctype, re.I)\n    text = \"\"\n    if ctype.startswith(\"text/\") or \"html\" in ctype or \"xml\" in ctype or \"json\" in ctype or not ctype:\n        text = data.decode(m.group(1) if m else \"utf-8\", errors=\"replace\")\n    return {\"status\": status, \"url\": r.geturl(), \"content_type\": ctype, \"text\": text}\n\n\ndef make_handler(root, token, computer=False):\n    def ws_root(handler):\n        \"\"\"Each agent gets its own folder: workspace/agents/<name>. The X-Workspace header selects it.\"\"\"\n        name = (handler.headers.get(\"X-Workspace\") or \"\").strip()\n        if not name:\n            return root\n        if not re.fullmatch(r\"[A-Za-z0-9_-]{1,40}\", name):\n            raise ValueError(\"bad workspace name\")\n        d = root / \"agents\" / name\n        d.mkdir(parents=True, exist_ok=True)\n        return d\n\n    def safe(base, rel):\n        p = (base / rel).resolve()\n        if p != base and base not in p.parents:\n            raise ValueError(\"path escapes workspace\")\n        return p\n\n    class H(BaseHTTPRequestHandler):\n        def _send(self, code, obj):\n            data = json.dumps(obj).encode()\n            self.send_response(code)\n            self.send_header(\"Content-Type\", \"application/json\")\n            self.send_header(\"Access-Control-Allow-Origin\", \"*\")\n            self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type, Authorization, X-Workspace\")\n            self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n            self.send_header(\"Content-Length\", str(len(data)))\n            self.end_headers()\n            self.wfile.write(data)\n\n        def do_OPTIONS(self):\n            self._send(204, {})\n\n        def _auth(self):\n            if self.headers.get(\"Authorization\") != \"Bearer \" + token:\n                self._send(401, {\"error\": \"bad token\"})\n                return False\n            return True\n\n        def do_GET(self):\n            if not self._auth():\n                return\n            if self.path == \"/files\":\n                try:\n                    base = ws_root(self)\n                except ValueError as e:\n                    return self._send(400, {\"error\": str(e)})\n                out = []\n                for dp, dn, fn in os.walk(base):\n                    dn[:] = [d for d in dn if not d.startswith(\".\") and d not in (\"node_modules\", \"target\", \"__pycache__\")\n                             and not (base == root and pathlib.Path(dp) == root and d == \"agents\")]\n                    out += [pathlib.Path(dp, f).relative_to(base).as_posix() for f in fn]\n                return self._send(200, {\"files\": sorted(out)[:500]})\n            self._send(404, {\"error\": \"not found\"})\n\n        def do_POST(self):\n            if not self._auth():\n                return\n            try:\n                body = json.loads(self.rfile.read(int(self.headers.get(\"Content-Length\", 0))) or b\"{}\")\n                base = ws_root(self)\n                if self.path == \"/fetch\":\n                    try:\n                        return self._send(200, fetch_page(body[\"url\"]))\n                    except Exception as e:\n                        return self._send(502, {\"error\": str(e)})\n                if self.path == \"/exec\":\n                    try:\n                        p = subprocess.run(body[\"command\"], shell=True, cwd=base, capture_output=True,\n                                           timeout=min(int(body.get(\"timeout\", 60)), 300))\n                        out = (p.stdout + p.stderr).decode(errors=\"replace\")[-10000:]\n                        return self._send(200, {\"output\": out, \"exit_code\": p.returncode})\n                    except subprocess.TimeoutExpired:\n                        return self._send(200, {\"output\": \"Error: command timed out\", \"exit_code\": 124})\n                if self.path == \"/write\":\n                    p = safe(base, body[\"path\"])\n                    p.parent.mkdir(parents=True, exist_ok=True)\n                    if \"b64\" in body:\n                        p.write_bytes(base64.b64decode(body[\"b64\"]))\n                    else:\n                        p.write_text(body[\"content\"])\n                    return self._send(200, {\"ok\": True})\n                if self.path in (\"/screenshot\", \"/computer\"):\n                    if not computer:\n                        return self._send(403, {\"error\": \"Computer control is disabled. Start bridge.py with --computer\"})\n                    with COMP_LOCK:\n                        if self.path == \"/screenshot\":\n                            return self._send(200, take_screenshot(body.get(\"grid\", True)))\n                        return self._send(200, {\"message\": computer_action(body)})\n                if self.path == \"/read\":\n                    if body.get(\"b64\"):\n                        return self._send(200, {\"b64\": base64.b64encode(safe(base, body[\"path\"]).read_bytes()).decode()})\n                    return self._send(200, {\"content\": safe(base, body[\"path\"]).read_text(errors=\"replace\")})\n                self._send(404, {\"error\": \"not found\"})\n            except Exception as e:\n                self._send(400, {\"error\": str(e)})\n\n        def log_message(self, fmt, *a):\n            print(\"  \" + self.command, self.path)\n\n    return H\n\n\ndef main():\n    args = parse_args()\n    root = pathlib.Path(args.dir).resolve()\n    root.mkdir(parents=True, exist_ok=True)\n    token = get_token(args.token)\n    ALLOW_PRIVATE[\"on\"] = args.allow_private\n    handler = make_handler(root, token, args.computer)\n\n    server = None\n    for port in range(args.port, args.port + 11):\n        try:\n            server = ThreadingHTTPServer((args.host, port), handler)\n            break\n        except OSError as e:\n            print(f\"Port {port} unavailable ({e}), trying the next one...\")\n    if server is None:\n        raise SystemExit(\"Could not find a free port. Use --port to pick another.\")\n\n    print(\"=\" * 56)\n    print(\" Helm bridge is running. Leave this window open.\")\n    print(f\" Workspace : {root}\")\n    print(f\" URL       : http://{args.host}:{server.server_address[1]}\")\n    print(f\" Token     : {token}\")\n    print(\" Computer control: \" + (\"ENABLED (agent can see and control this PC)\" if args.computer else \"off (start with --computer to enable)\"))\n    print(\" Agent browser: \" + (\"can reach private networks (--allow-private)\" if args.allow_private else \"public websites only\"))\n    print(\" Each agent gets its own folder under workspace/agents/\")\n    print(\" Paste the URL and token into chat-agent.html > Settings.\")\n    print(\" Press Ctrl+C to stop.\")\n    print(\"=\" * 56)\n    server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")\n    except BaseException:\n        traceback.print_exc()\n        print(\"\\nThe bridge crashed (details above).\")\n        try:\n            input(\"Press Enter to close...\")\n        except Exception:\n            pass\n        sys.exit(1)\n";
 $("dlBridge").onclick = () => $("bridgeDlg").showModal();
 $("bdClose").onclick = () => $("bridgeDlg").close();
 $("bdDownload").onclick = () => dlBlob("bridge.py", BRIDGE_PY, "text/x-python");
 $("bdCopy").onclick = () => { navigator.clipboard?.writeText("python bridge.py"); $("bdCopy").textContent = "Copied"; setTimeout(() => $("bdCopy").textContent = "Copy run command", 1500); };
 syncAgentUI();
+
+/* ================= slide maker: builds real .pptx files ================= */
+const THEMES = {
+  light: { bg: "FFFFFF", title: "1F2937", text: "374151", accent: "E8794A" },
+  dark: { bg: "111827", title: "FFFFFF", text: "E5E7EB", accent: "F59E0B" },
+  blue: { bg: "0B3C5D", title: "FFFFFF", text: "DCE9F2", accent: "F6AE2D" },
+  green: { bg: "123524", title: "FFFFFF", text: "D8EBDD", accent: "7BD389" },
+  warm: { bg: "FFF7ED", title: "7C2D12", text: "431407", accent: "EA580C" },
+};
+const newDeck = (title = "Untitled", theme = "light") => ({ title, theme: THEMES[theme] ? theme : "light", w: 13.333, h: 7.5, slides: [] });
+const PPTX_PARAMS = ["action", "slide", "layout", "title", "subtitle", "bullets", "bullets2", "text", "type", "x", "y", "w", "h", "size", "color", "fill", "bold", "align", "src", "path", "bg", "theme", "name", "to", "index"];
+const hex6 = (c, d) => { let v = String(c ?? "").trim().replace(/^#/, ""); if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, "$&$&"); return /^[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : d; };
+const splitList = t => String(t ?? "").split(/\r?\n|\|/).map(x => x.replace(/^\s*[-*\u2022]\s*/, "").trim()).filter(Boolean);
+const truthy = v => v === true || /^(1|true|yes|bold)$/i.test(String(v ?? ""));
+
+function layoutElements(deck, layout, a) {
+  const T = THEMES[deck.theme], els = [], L = String(layout || "content").toLowerCase(), bl = splitList(a.bullets), bl2 = splitList(a.bullets2);
+  if (L === "title") {
+    els.push({ type: "text", text: a.title || deck.title, x: 1, y: 2.3, w: 11.33, h: 1.7, size: 54, bold: true, color: T.title, align: "center", anchor: "b" });
+    els.push({ type: "rect", fill: T.accent, x: 5.67, y: 4.15, w: 2, h: 0.08 });
+    if (a.subtitle) els.push({ type: "text", text: a.subtitle, x: 1.5, y: 4.4, w: 10.33, h: 1.2, size: 26, color: T.text, align: "center" });
+  } else if (L === "section") {
+    els.push({ type: "rect", fill: T.accent, x: 0, y: 0, w: 0.35, h: deck.h });
+    els.push({ type: "text", text: a.title || "", x: 1.2, y: 2.6, w: 10.9, h: 1.6, size: 48, bold: true, color: T.title, anchor: "b" });
+    if (a.subtitle) els.push({ type: "text", text: a.subtitle, x: 1.2, y: 4.3, w: 10.9, h: 1, size: 24, color: T.text });
+  } else if (L === "blank") {
+    if (a.title) els.push({ type: "text", text: a.title, x: 0.7, y: 0.5, w: 11.9, h: 1, size: 36, bold: true, color: T.title });
+  } else {                                   // content, twocol
+    els.push({ type: "text", text: a.title || "", x: 0.7, y: 0.45, w: 11.9, h: 1.05, size: 36, bold: true, color: T.title, anchor: "b" });
+    els.push({ type: "rect", fill: T.accent, x: 0.8, y: 1.58, w: 1.2, h: 0.07 });
+    if (L === "twocol") {
+      els.push({ type: "bullets", text: bl.join("\n"), x: 0.8, y: 1.95, w: 5.7, h: 4.9, size: 22, color: T.text });
+      els.push({ type: "bullets", text: bl2.join("\n"), x: 6.9, y: 1.95, w: 5.7, h: 4.9, size: 22, color: T.text });
+    } else if (bl.length) els.push({ type: "bullets", text: bl.join("\n"), x: 0.8, y: 1.95, w: 11.7, h: 4.9, size: 24, color: T.text });
+    else if (a.text) els.push({ type: "text", text: a.text, x: 0.8, y: 1.95, w: 11.7, h: 4.9, size: 24, color: T.text });
+  }
+  return els;
+}
+
+/* ---- zip (store only) ---- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [], u16 = n => [n & 255, (n >> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const local = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0)]);
+    parts.push(local, name, f.data);
+    central.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+    offset += local.length + name.length + size;
+  }
+  const cdSize = central.reduce((n, c) => n + c.length, 0);
+  const end = new Uint8Array([0x50, 0x4b, 5, 6, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  return new Blob([...parts, ...central, end], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
+}
+
+/* ---- OOXML ---- */
+const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+const XH = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const xe = s => String(s ?? "").replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+const EMU = 914400, emu = n => Math.round((+n || 0) * EMU);
+function paraXml(line, el, bullet) {
+  const al = { left: "l", center: "ctr", right: "r", ctr: "ctr", l: "l", r: "r" }[String(el.align || "left").toLowerCase()] || "l", size = Math.round((+el.size || 20) * 100);
+  const ppr = bullet ? `<a:pPr marL="342900" indent="-342900" algn="${al}"><a:spcBef><a:spcPts val="800"/></a:spcBef><a:buFont typeface="Arial"/><a:buChar char="&#8226;"/></a:pPr>` : `<a:pPr algn="${al}"><a:buNone/></a:pPr>`;
+  return `<a:p>${ppr}<a:r><a:rPr lang="en-US" sz="${size}" b="${truthy(el.bold) ? 1 : 0}" dirty="0"><a:solidFill><a:srgbClr val="${hex6(el.color, "000000")}"/></a:solidFill><a:latin typeface="Calibri"/></a:rPr><a:t>${xe(line)}</a:t></a:r></a:p>`;
+}
+function elXml(el, id, rid) {
+  const xf = `<a:xfrm><a:off x="${emu(el.x)}" y="${emu(el.y)}"/><a:ext cx="${emu(el.w)}" cy="${emu(el.h)}"/></a:xfrm>`;
+  if (el.type === "rect" || el.type === "ellipse")
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Shape ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xf}<a:prstGeom prst="${el.type}"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="${hex6(el.fill, "E8794A")}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
+  if (el.type === "image")
+    return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Picture ${id}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xf}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  const lines = String(el.text ?? "").split(/\r?\n/), paras = lines.map(l => paraXml(l, el, el.type === "bullets")).join("") || paraXml("", el, false);
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Text ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xf}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0" anchor="${el.anchor || "t"}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`;
+}
+const GRP = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+const REL = (id, type, target) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/>`;
+const RELS = body => XH + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${body}</Relationships>`;
+function dataUrlBytes(src) {
+  const m = String(src).match(/^data:(image\/(png|jpeg|jpg|gif));base64,(.+)$/i); if (!m) return null;
+  const bin = atob(m[3]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return { u8, ext: m[2].toLowerCase() === "jpg" ? "jpeg" : m[2].toLowerCase() };
+}
+function buildPptx(deck) {
+  const enc = new TextEncoder(), files = [], add = (name, text) => files.push({ name, data: typeof text === "string" ? enc.encode(text) : text });
+  const T = THEMES[deck.theme], W = emu(deck.w), H = emu(deck.h), n = deck.slides.length, exts = new Set(["png", "jpeg", "gif"]);
+  const slideFiles = [], media = [];
+  deck.slides.forEach((sl, i) => {
+    let rels = REL("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"), shapes = "", id = 2, rn = 2;
+    for (const el of sl.elements) {
+      let rid = "";
+      if (el.type === "image") {
+        const img = dataUrlBytes(el.src); if (!img) continue;
+        const mname = `image${media.length + 1}.${img.ext}`; media.push({ name: "ppt/media/" + mname, data: img.u8 }); rid = "rId" + (rn++);
+        rels += REL(rid, "image", "../media/" + mname);
+      }
+      shapes += elXml(el, id++, rid);
+    }
+    const bg = `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${hex6(sl.bg, T.bg)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`;
+    slideFiles.push({ xml: XH + `<p:sld ${NS}><p:cSld>${bg}<p:spTree>${GRP}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`, rels: RELS(rels) });
+  });
+  add("[Content_Types].xml", XH + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>' + slideFiles.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("") + "</Types>");
+  add("_rels/.rels", RELS(REL("rId1", "officeDocument", "ppt/presentation.xml") + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' + REL("rId3", "extended-properties", "docProps/app.xml").replace("officeDocument/2006/relationships/extended-properties", "officeDocument/2006/relationships/extended-properties")));
+  add("docProps/core.xml", XH + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe(deck.title)}</dc:title><dc:creator>Helm</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().replace(/\.\d+Z$/, "Z")}</dcterms:created></cp:coreProperties>`);
+  add("docProps/app.xml", XH + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Helm</Application><Slides>${n}</Slides></Properties>`);
+  add("ppt/presentation.xml", XH + `<p:presentation ${NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${slideFiles.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 3}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${W}" cy="${H}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`);
+  add("ppt/_rels/presentation.xml.rels", RELS(REL("rId1", "slideMaster", "slideMasters/slideMaster1.xml") + REL("rId2", "theme", "theme/theme1.xml") + slideFiles.map((_, i) => REL(`rId${i + 3}`, "slide", `slides/slide${i + 1}.xml`)).join("")));
+  add("ppt/slideMasters/slideMaster1.xml", XH + `<p:sldMaster ${NS}><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>${GRP}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle><a:lvl1pPr><a:defRPr sz="4400"/></a:lvl1pPr></p:titleStyle><p:bodyStyle><a:lvl1pPr><a:defRPr sz="2800"/></a:lvl1pPr></p:bodyStyle><p:otherStyle><a:lvl1pPr><a:defRPr sz="1800"/></a:lvl1pPr></p:otherStyle></p:txStyles></p:sldMaster>`);
+  add("ppt/slideMasters/_rels/slideMaster1.xml.rels", RELS(REL("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml") + REL("rId2", "theme", "../theme/theme1.xml")));
+  add("ppt/slideLayouts/slideLayout1.xml", XH + `<p:sldLayout ${NS} type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${GRP}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`);
+  add("ppt/slideLayouts/_rels/slideLayout1.xml.rels", RELS(REL("rId1", "slideMaster", "../slideMasters/slideMaster1.xml")));
+  const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', ln = w => `<a:ln w="${w}"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>`;
+  add("ppt/theme/theme1.xml", XH + `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Helm"><a:themeElements><a:clrScheme name="Helm"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F2937"/></a:dk2><a:lt2><a:srgbClr val="F3F4F6"/></a:lt2><a:accent1><a:srgbClr val="${T.accent}"/></a:accent1><a:accent2><a:srgbClr val="4F86F7"/></a:accent2><a:accent3><a:srgbClr val="3A9A5A"/></a:accent3><a:accent4><a:srgbClr val="F59E0B"/></a:accent4><a:accent5><a:srgbClr val="8B5CF6"/></a:accent5><a:accent6><a:srgbClr val="EF4444"/></a:accent6><a:hlink><a:srgbClr val="2563EB"/></a:hlink><a:folHlink><a:srgbClr val="7C3AED"/></a:folHlink></a:clrScheme><a:fontScheme name="Helm"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Helm"><a:fillStyleLst>${fill}${fill}${fill}</a:fillStyleLst><a:lnStyleLst>${ln(6350)}${ln(12700)}${ln(19050)}</a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst>${fill}${fill}${fill}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`);
+  slideFiles.forEach((sf, i) => { add(`ppt/slides/slide${i + 1}.xml`, sf.xml); add(`ppt/slides/_rels/slide${i + 1}.xml.rels`, sf.rels); });
+  for (const m of media) files.push(m);
+  return makeZip(files);
+}
+
+/* ---- the tool the agent calls ---- */
+async function pptxAction(a) {
+  const me = agentNow(); if (me.tools?.pptx === false) return "Error: you do not have the slide maker.";
+  const st = getStudio(me), act = String(a.action || "info").toLowerCase();
+  const need = () => { const sl = st.deck.slides[num(a.slide, st.deck.slides.length) - 1]; return sl; };
+  const done = msg => { studioChanged("slides"); return msg; };
+  switch (act) {
+    case "new": st.deck = newDeck(a.title || "Untitled", String(a.theme || "light").toLowerCase()); return done(`New deck "${st.deck.title}" (${st.deck.theme} theme, 16:9, 13.333 x 7.5 inches). Themes: ${Object.keys(THEMES).join(", ")}.`);
+    case "add_slide": {
+      const d = st.deck, sl = { bg: hex6(a.bg, ""), elements: layoutElements(d, a.layout, a) }; if (!sl.bg) delete sl.bg;
+      d.slides.push(sl); return done(`Added slide ${d.slides.length} (${a.layout || "content"}).`);
+    }
+    case "add_text": case "add_bullets": {
+      const sl = need(); if (!sl) return "Error: no such slide. Use add_slide first.";
+      const el = { type: act === "add_bullets" ? "bullets" : "text", text: act === "add_bullets" ? splitList(a.bullets || a.text).join("\n") : String(a.text ?? ""), x: num(a.x, 0.8), y: num(a.y, 2), w: num(a.w, 11.7), h: num(a.h, 1.2), size: num(a.size, 24), color: hex6(a.color, THEMES[st.deck.theme].text), bold: truthy(a.bold), align: a.align || "left" };
+      sl.elements.push(el); return done(`Added ${el.type} to slide ${num(a.slide, st.deck.slides.length)}.`);
+    }
+    case "add_shape": {
+      const sl = need(); if (!sl) return "Error: no such slide.";
+      const type = String(a.type || "rect").toLowerCase(); if (!["rect", "ellipse"].includes(type)) return "Error: type must be rect or ellipse.";
+      sl.elements.push({ type, x: num(a.x, 1), y: num(a.y, 1), w: num(a.w, 3), h: num(a.h, 2), fill: hex6(a.fill || a.color, THEMES[st.deck.theme].accent) }); return done("Added shape.");
+    }
+    case "add_image": {
+      const sl = need(); if (!sl) return "Error: no such slide.";
+      let src = String(a.src || "");
+      if (!src && a.path) {
+        if (!isBridge()) return "Error: reading an image from your workspace needs the bridge. Give src as a data:image URL instead.";
+        const r = await bridge("/read", { path: a.path, b64: true }), ext = (String(a.path).split(".").pop() || "png").toLowerCase().replace("jpg", "jpeg");
+        src = `data:image/${ext};base64,${r.b64}`;
+      }
+      if (!dataUrlBytes(src)) return "Error: images must be PNG, JPEG or GIF, given as src='data:image/png;base64,...' or as a workspace path (bridge).";
+      sl.elements.push({ type: "image", src, x: num(a.x, 1), y: num(a.y, 1.8), w: num(a.w, 5), h: num(a.h, 3.5) }); return done("Added image.");
+    }
+    case "remove_element": { const sl = need(); const i = num(a.index, 0) - 1; if (!sl || !sl.elements[i]) return "Error: no such element."; sl.elements.splice(i, 1); return done("Removed element."); }
+    case "set_bg": { const sl = need(); if (!sl) return "Error: no such slide."; sl.bg = hex6(a.bg || a.color, ""); if (!sl.bg) delete sl.bg; return done("Background changed."); }
+    case "remove_slide": { const i = num(a.slide, 0) - 1; if (!st.deck.slides[i]) return "Error: no such slide."; st.deck.slides.splice(i, 1); return done(`Removed slide ${i + 1}.`); }
+    case "move_slide": { const i = num(a.slide, 0) - 1, j = num(a.to, 0) - 1; if (!st.deck.slides[i] || j < 0 || j >= st.deck.slides.length) return "Error: bad slide numbers."; st.deck.slides.splice(j, 0, st.deck.slides.splice(i, 1)[0]); return done(`Moved slide ${i + 1} to ${j + 1}.`); }
+    case "info": return `Deck "${st.deck.title}" (${st.deck.theme}), ${st.deck.slides.length} slide(s), ${st.deck.w} x ${st.deck.h} inches.\n` + st.deck.slides.map((s, i) => `Slide ${i + 1}: ` + s.elements.map((e, k) => `[${k + 1}] ${e.type}${e.text ? ' "' + e.text.replace(/\s+/g, " ").slice(0, 40) + '"' : ""}`).join(", ")).join("\n");
+    case "export": {
+      if (!st.deck.slides.length) return "Error: add at least one slide first.";
+      const blob = buildPptx(st.deck), name = (String(a.name || st.deck.title || "presentation").replace(/[^\w .-]/g, "_").replace(/\.pptx$/i, "") || "presentation") + ".pptx";
+      blobCard(currentTurn, name, blob); let saved = "";
+      if (isBridge()) { const buf = new Uint8Array(await blob.arrayBuffer()); await bridge("/write", { path: name, b64: toB64(buf) }); saved = ` and saved it to your workspace as ${name}`; }
+      return `Exported ${name} (${st.deck.slides.length} slides, ${(blob.size / 1024).toFixed(0)} KB)${saved}. The user can download it from the card in the chat.`;
+    }
+    default: return `Error: unknown pptx action "${a.action}".`;
+  }
+}
+function blobCard(turn, name, blob) {
+  const url = URL.createObjectURL(blob), card = document.createElement("div"); card.className = "pcard";
+  const head = document.createElement("div"); head.className = "ph";
+  const n = document.createElement("span"); n.className = "pn"; n.textContent = name;
+  const z = document.createElement("span"); z.className = "pz"; z.textContent = (blob.size / 1024).toFixed(0) + " KB";
+  const dl = document.createElement("button"); dl.className = "primary"; dl.textContent = "Download";
+  dl.onclick = () => { const a = document.createElement("a"); a.href = url; a.download = name; a.click(); };
+  head.append(n, z, dl); card.appendChild(head); (turn || $("col")).appendChild(card); scrollDown();
+}
+
+/* ---- Slides tab in the Studio ---- */
+function renderSlidesPane() {
+  const deck = getStudio(stAgent()).deck, box = $("slideView"), T = THEMES[deck.theme];
+  box.textContent = ""; $("pptxInfo").textContent = deck.slides.length ? `${deck.slides.length} slide(s), ${deck.theme} theme` : "";
+  if (!deck.slides.length) { box.innerHTML = '<div class="hint">No slides yet. Ask the agent to make a presentation and it will appear here.</div>'; return; }
+  deck.slides.forEach((sl, i) => {
+    const wrap = document.createElement("div"); wrap.className = "slideBox";
+    const lab = document.createElement("div"); lab.className = "sn"; lab.textContent = "Slide " + (i + 1);
+    const s = document.createElement("div"); s.className = "slide"; s.style.background = "#" + hex6(sl.bg, T.bg);
+    for (const el of sl.elements) {
+      const d = document.createElement("div"); d.className = "el";
+      d.style.cssText = `left:${el.x / deck.w * 100}%;top:${el.y / deck.h * 100}%;width:${el.w / deck.w * 100}%;height:${el.h / deck.h * 100}%`;
+      if (el.type === "rect" || el.type === "ellipse") { d.style.background = "#" + hex6(el.fill, "E8794A"); if (el.type === "ellipse") d.style.borderRadius = "50%"; }
+      else if (el.type === "image") { const im = document.createElement("img"); im.src = el.src; d.appendChild(im); }
+      else {
+        d.style.fontSize = (el.size / (deck.w * 72) * 100).toFixed(3) + "cqw"; d.style.color = "#" + hex6(el.color, "000000"); d.style.fontWeight = truthy(el.bold) ? "700" : "400";
+        d.style.textAlign = { center: "center", right: "right" }[String(el.align || "").toLowerCase()] || "left"; d.style.padding = "0.5%";
+        if (el.anchor === "b") { d.style.display = "flex"; d.style.alignItems = "flex-end"; const inner = document.createElement("div"); inner.style.width = "100%"; inner.textContent = el.text; d.appendChild(inner); }
+        else if (el.type === "bullets") { d.innerHTML = splitList(el.text).map(t => "<div style='display:flex;gap:.6em;margin-bottom:.4em'><span>\u2022</span><span>" + esc(t) + "</span></div>").join(""); }
+        else d.textContent = el.text;
+      }
+      s.appendChild(d);
+    }
+    wrap.append(lab, s); box.appendChild(wrap);
+  });
+}
+$("pptxDl").onclick = () => { const d = getStudio(stAgent()).deck; if (d.slides.length) dlBlob((d.title.replace(/[^\w .-]/g, "_") || "presentation") + ".pptx", buildPptx(d), "application/vnd.openxmlformats-officedocument.presentationml.presentation"); };
 
 /* ================= click away to close ================= */
 document.addEventListener("click", e => {
